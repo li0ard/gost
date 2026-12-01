@@ -2,8 +2,7 @@ import type { AffinePoint, WeierstrassPoint, WeierstrassPointCons } from "@noble
 import type { CHash, Hash, TArg, TRet } from "@noble/hashes/utils.js";
 import type { GostCurveParameters } from "./gost3410/index.js";
 import type { _HMAC } from "@noble/hashes/hmac.js";
-
-export type CipherOrHashFunctionWrapper = (msg: TArg<Uint8Array>) => TRet<Uint8Array>;
+import type { HmacFn, FHash } from "@noble/curves/utils.js";
 
 /** Cipher core */
 export type Cipher = {
@@ -31,13 +30,13 @@ export type BlockMode = {
 /** Stream-like mode for {@link Cipher} */
 export type StreamMode = {
     /** Proceed message */
-    crypt: CipherOrHashFunctionWrapper;
+    crypt: FHash;
 }
 
 /** MAC mode for {@link Cipher} */
 export type MACMode = {
     /** Compute MAC */
-    compute: CipherOrHashFunctionWrapper;
+    compute: FHash;
 }
 
 /** AEAD mode for {@link Cipher} */
@@ -65,7 +64,7 @@ export type WrapModeMagma = {
 }
 
 /** Keypair generator */
-export type Keygen = (seed?: TArg<Uint8Array>, isCompressed?: boolean) => {
+export type Keygen = (seed?: TArg<Uint8Array>) => {
     secretKey: TRet<Uint8Array>;
     publicKey: TRet<Uint8Array>;
 }
@@ -148,9 +147,8 @@ export type ECDSA = {
 
 /** Callable HMAC function type */
 export type CHmac<T extends Hash<T> = Hash<any>> = {
-    (key: TArg<Uint8Array>, msg: TArg<Uint8Array>): TRet<Uint8Array>;
     readonly outputLen: number;
     readonly blockLen: number;
     readonly canXOF: boolean;
     create(key: TArg<Uint8Array>): _HMAC<T>;
-}
+} & HmacFn

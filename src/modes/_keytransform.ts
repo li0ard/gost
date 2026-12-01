@@ -1,7 +1,7 @@
 import { type TArg, type TRet, copyBytes, createView } from "@noble/hashes/utils.js";
 import { MagmaLegacy } from "../magma/index.js";
 import { cfb } from "./cfb.js";
-import type { CipherOrHashFunctionWrapper } from "../types.js";
+import type { FHash } from "@noble/curves/utils.js";
 
 export const cp_kek_diversify = (
     kek: TArg<Uint8Array>,
@@ -33,7 +33,7 @@ const ACPKM_D = /* @__PURE__ */ new Uint8Array([
     0x98, 0x99, 0x9A, 0x9B, 0x9C, 0x9D, 0x9E, 0x9F
 ]);
 
-export const acpkm = (encrypter: CipherOrHashFunctionWrapper, bs: number): TRet<Uint8Array> => {
+export const acpkm = (encrypter: FHash, bs: number): TRet<Uint8Array> => {
     const out = new Uint8Array(32);
     for (let i = 0; i < 32; i += bs) out.set(encrypter(ACPKM_D.subarray(i, i + bs)), i);
 
