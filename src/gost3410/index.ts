@@ -17,7 +17,7 @@
  * 
  * @module
  */
-import { bytesToNumberBE, concatBytes, type TArg, type TRet, randomBytes, abytes } from "@noble/curves/utils.js";
+import { bytesToNumberBE, concatBytes, type TArg, type TRet, randomBytes, abytes, createHmacDrbg } from "@noble/curves/utils.js";
 import {
     type GostCurveParameters,
     GOSTR3410_2001_PARAM_SET_CC, GOSTR3410_2001_TEST_PARAM_SET,
@@ -30,9 +30,9 @@ import { getMinHashLength, mapHashToField } from "@noble/curves/abstract/modular
 import { weierstrass, type WeierstrassPoint } from "@noble/curves/abstract/weierstrass.js";
 import { createKeygen, type AffinePoint } from "@noble/curves/abstract/curve.js";
 import type { ECDSA, SignOpts } from "../types.js";
-import { createStreebogHmacDrbg } from "./drbg.js";
 import { ahash, type CHash, type Hash } from "@noble/hashes/utils.js";
 import { reverseBytes } from "../utils.js";
+import { streebog256hmac, streebog512hmac } from "../hmac.js";
 
 const swapHalves = (point: TArg<Uint8Array>): TRet<Uint8Array> => concatBytes(
     point.subarray(point.length / 2),
@@ -63,7 +63,19 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
         signature: 2 * Fn.BYTES,
         seed: Math.max(getMinHashLength(Fn.ORDER), 16)
     });
-    const drbg = createStreebogHmacDrbg(Point.Fn);
+
+    const bits2int = (bytes: TArg<Uint8Array>): bigint => {
+        if (bytes.length > 8192) throw new Error('input is too large');
+        const num = bytesToNumberBE(bytes);
+        const delta = bytes.length * 8 - Fn.BITS;
+        return delta > 0 ? num >> BigInt(delta) : num;
+    }
+    const drbg = createHmacDrbg<TRet<Uint8Array>>(
+        Fn.BYTES,
+        Fn.BYTES,
+        Fn.BYTES === 32 ? streebog256hmac : streebog512hmac
+    );
+
     // Bytes to field
     const b2f = (bytes: TArg<Uint8Array>) => Fn.create(bytesToNumberBE(bytes));
     const prepareHash = (digest: TArg<Uint8Array>): bigint => b2f(digest) || Fn.ONE;
@@ -105,14 +117,31 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
         const { rand, extraEntropy } = opts ?? {};
         const d = Fn.fromBytes(secretKey);
         if(!Fn.isValidNot0(d)) throw new Error("Invalid private key");
+        const e = prepareHash(digest);
 
-        const k = rand ? b2f(rand) : drbg(d, digest, extraEntropy);
-        if(rand && k === Fn.ZERO) throw new Error("Invalid rand specified");
+        const k2sig = (k: bigint): TRet<Uint8Array> | undefined => {
+            if (!Fn.isValidNot0(k)) return;
+            const r = Fn.create(BASE.multiply(k).x);
+            if (r === Fn.ZERO) return;
+            const s = Fn.add(Fn.mul(r, d), Fn.mul(k, e));
+            if (s === Fn.ZERO) return;
+            return concatBytes(Fn.toBytes(r), Fn.toBytes(s));
+        }
 
-        const r = Fn.create(BASE.multiply(k).x),
-            s = Fn.add(Fn.mul(r, d), Fn.mul(k, prepareHash(digest)));
+        if (rand) {
+            const sig = k2sig(b2f(rand));
+            if (!sig) throw new Error("Invalid rand specified");
+            return sig;
+        }
 
-        return concatBytes(Fn.toBytes(r), Fn.toBytes(s));
+        return drbg(
+            concatBytes(
+                secretKey,
+                Fn.toBytes(Fn.create(bits2int(digest))),
+                ...(extraEntropy ? [randomBytes(Fn.BYTES)] : [])
+            ),
+            T => k2sig(bits2int(T))
+        );
     }
 
     /**

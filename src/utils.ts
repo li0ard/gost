@@ -2,7 +2,6 @@ import { abytes, anumber, type TArg, type TRet } from "@noble/hashes/utils.js";
 
 export const _2_32 = Math.pow(2, 32),
     _0 = /* @__PURE__ */ Uint8Array.of(0),
-    _1 = /* @__PURE__ */ Uint8Array.of(1),
     _NULL = /* @__PURE__ */ Uint8Array.of();
 
 export const xorBytes = (a: TArg<Uint8Array>, b: TArg<Uint8Array>): TRet<Uint8Array> => {
