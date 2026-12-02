@@ -25,6 +25,7 @@ npm i @li0ard/gost
     - VKO key agreement function
     - Points conversion from Weierstrass to Twisted Edwards form and vice versa
     - Various curves included (TK-26, CryptoPro, tests etc.)
+    - Experimental recoverable signatures
 - GOST R 34.11-94 hash function
     - Supports HMAC and PBKDF2
 - Kuznyechik cipher (GOST R 34.12-2015)
