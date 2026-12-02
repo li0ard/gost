@@ -1,6 +1,6 @@
 import { hexToBytes, type TArg, type TRet } from "@noble/curves/utils.js";
 import { describe, test, expect } from "bun:test";
-import { CURVES, gost2001CC, gost2001Test, gost256A, gost256B, gost256C, gost256D, gost512A, gost512B, gost512C, gost512Test } from "./index.js";
+import { CURVES, gost256Test, gost256A, gost256B, gost256C, gost256D, gost512A, gost512B, gost512C, gost512Test } from "./index.js";
 import type { ECDSA } from "../types.js";
 
 const performTest = (
@@ -20,32 +20,22 @@ const performTest = (
 
 const digest2 = hexToBytes("2dfbc1b372d89a1188c09c52e0eec61fce52032ab1022e8e67ece6672b043ee5");
 const performTest2 = (signer: ECDSA) => {
+    const format = signer.utils.parameters.h == 1n ? "recovered" : "compact"
     const keypair = signer.keygen();
-    const signature = signer.sign(keypair.secretKey, digest2, { extraEntropy: true });
-    expect(signer.verify(keypair.publicKey, digest2, signature)).toBeTrue();
+    const signature = signer.sign(keypair.secretKey, digest2, { extraEntropy: true, format });
+    expect(signer.verify(keypair.publicKey, digest2, signature, { format })).toBeTrue();
 }
-
-describe("[SIGN] GOST R 34.10-2001", () => {
-    const digest = hexToBytes("2dfbc1b372d89a1188c09c52e0eec61fce52032ab1022e8e67ece6672b043ee5");
-    const rand = hexToBytes("77105C9B20BCD3122823C8CF6FCC7B956DE33814E95B7FE64FED924594DCEAB3");
-    test("GOSTR3410_2001_PARAM_SET_CC", () => {
-        const privKey = hexToBytes("18c2e480f2e85a3c4b26f202f9610c744a584ba087e254e55c47faba6888f237");
-        const expectedPk = hexToBytes("1e0ccfac352bf57fd18808092406e72487ae138776170379a7bebb61e5b14535094129e0f59e2fc37345a0869a0694a5cacc4fcb272b1763e4344a090d93f874");
-        const expectedSign = hexToBytes("1ba4446a12e1a878d675352dcfd4580c9ae7919dc6428b39966b7354a9d576962722e6f531f3bf76bb27c90f3ab0fb6b11d0a2810ac2f18e22ebbb9f6d5fbfcb");
-        performTest(gost2001CC, privKey, digest, rand, expectedPk, expectedSign);
-    });
-
-    test("GOSTR3410_2001_TEST_PARAM_SET", () => {
-        const privKey = hexToBytes("7a929ade789bb9be10ed359dd39a72c11b60961f49397eee1d19ce9891ec3b28");
-        const expectedPk = hexToBytes("7f2b49e270db6d90d8595bec458b50c58585ba1d4e9b788f6689dbd8e56fd80b26f1b489d6701dd185c8413a977b3cbbaf64d1c593d26627dffb101a87ff77da");
-        const expectedSign = hexToBytes("41aa28d2f1ab148280cd9ed56feda41974053554a42767b83ad043fd39dc049301456c64ba4642a1653c235a98a60249bcd6d3f746b631df928014f6c5bf9c40");
-        performTest(gost2001Test, privKey, digest, rand, expectedPk, expectedSign);
-    });
-});
 
 describe("[SIGN] GOST R 34.10-2012 256 bit", () => {
     const digest = hexToBytes("2dfbc1b372d89a1188c09c52e0eec61fce52032ab1022e8e67ece6672b043ee5");
     const rand = hexToBytes("77105C9B20BCD3122823C8CF6FCC7B956DE33814E95B7FE64FED924594DCEAB3");
+
+    test("GOSTR3410_2012_256_TEST_PARAM_SET", () => {
+        const privKey = hexToBytes("7a929ade789bb9be10ed359dd39a72c11b60961f49397eee1d19ce9891ec3b28");
+        const expectedPk = hexToBytes("7f2b49e270db6d90d8595bec458b50c58585ba1d4e9b788f6689dbd8e56fd80b26f1b489d6701dd185c8413a977b3cbbaf64d1c593d26627dffb101a87ff77da");
+        const expectedSign = hexToBytes("41aa28d2f1ab148280cd9ed56feda41974053554a42767b83ad043fd39dc049301456c64ba4642a1653c235a98a60249bcd6d3f746b631df928014f6c5bf9c40");
+        performTest(gost256Test, privKey, digest, rand, expectedPk, expectedSign);
+    });
 
     test("GOSTR3410_2012_256_PARAM_SET_A", () => {
         const privKey = hexToBytes("0ca68a44333dbee1daea1e80dbdd560a43215886a392472b898ed3721e1177e0");

@@ -12,20 +12,8 @@ export interface GostCurveParameters extends WeierstrassOpts<bigint> {
     oids?: string[];
 }
 
-/** GOST R 34.10-2001 CryptoCom param set */
-export const GOSTR3410_2001_PARAM_SET_CC: Readonly<GostCurveParameters> = {
-    p: 0xC0000000000000000000000000000000000000000000000000000000000003C7n,
-    n: 0x5fffffffffffffffffffffffffffffff606117a2f4bde428b7458a54b6e87b85n,
-    a: 0xC0000000000000000000000000000000000000000000000000000000000003c4n,
-    b: 0x2d06B4265ebc749ff7d0f1f1f88232e81632e9088fd44b7787d5e407e955080cn,
-    Gx: 2n,
-    Gy: 0xa20e034bf8813ef5c18d01105e726a17eb248b264ae9706f440bedc8ccb6b22cn,
-    h: 2n,
-    oids: ["1.2.643.2.9.1.8.1"]
-} as const;
-
 /** GOST R 34.10-2001 test param set */
-export const GOSTR3410_2001_TEST_PARAM_SET: Readonly<GostCurveParameters> = {
+export const GOSTR3410_2012_256_TEST_PARAM_SET: Readonly<GostCurveParameters> = {
     p: 0x8000000000000000000000000000000000000000000000000000000000000431n,
     n: 0x8000000000000000000000000000000150FE8A1892976154C59CFC193ACCF5B3n,
     a: 7n,

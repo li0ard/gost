@@ -1,6 +1,6 @@
 import { hexToBytes } from "@noble/curves/utils.js";
 import { describe, test, expect } from "bun:test";
-import { gost2001Test, gost512A } from "./index.js";
+import { gost256Test, gost512A } from "./index.js";
 import { gost341194 } from "../gost341194/index.js";
 import { streebog256, streebog512 } from "../streebog/index.js";
 import type { ECDSA } from "../types.js";
@@ -22,7 +22,7 @@ const processTest = (
 }
 
 test("[SIGN] VKO 2001", () => processTest(
-    gost2001Test,
+    gost256Test,
     gost341194,
     hexToBytes("5172be25f852a233").reverse(),
     hexToBytes("1df129e43dab345b68f6a852f4162dc69f36b2f84717d08755cc5c44150bf928").reverse(),
