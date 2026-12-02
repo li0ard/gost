@@ -17,19 +17,18 @@
  * 
  * @module
  */
-import { bytesToNumberBE, concatBytes, type TArg, type TRet, randomBytes, abytes, createHmacDrbg } from "@noble/curves/utils.js";
+import { bytesToNumberBE, concatBytes, type TArg, type TRet, randomBytes, abytes, createHmacDrbg, hexToBytes, bytesToHex } from "@noble/curves/utils.js";
 import {
-    type GostCurveParameters,
-    GOSTR3410_2001_PARAM_SET_CC, GOSTR3410_2001_TEST_PARAM_SET,
+    type GostCurveParameters, GOSTR3410_2012_256_TEST_PARAM_SET,
     GOSTR3410_2012_256_PARAM_SET_A, GOSTR3410_2012_256_PARAM_SET_B,
     GOSTR3410_2012_256_PARAM_SET_C, GOSTR3410_2012_256_PARAM_SET_D,
     GOSTR3410_2012_512_PARAM_SET_A, GOSTR3410_2012_512_PARAM_SET_B,
     GOSTR3410_2012_512_PARAM_SET_C, GOSTR3410_2012_512_TEST_PARAM_SET
 } from "./const.js";
 import { getMinHashLength, mapHashToField } from "@noble/curves/abstract/modular.js";
-import { weierstrass, type WeierstrassPoint } from "@noble/curves/abstract/weierstrass.js";
+import { weierstrass, type ECDSASignature, type WeierstrassPoint } from "@noble/curves/abstract/weierstrass.js";
 import { createKeygen, type AffinePoint } from "@noble/curves/abstract/curve.js";
-import type { ECDSA, SignOpts } from "../types.js";
+import type { ECDSA, SignatureFormat, SignOpts, VerifyOpts } from "../types.js";
 import { ahash, type CHash, type Hash } from "@noble/hashes/utils.js";
 import { reverseBytes } from "../utils.js";
 import { streebog256hmac, streebog512hmac } from "../hmac.js";
@@ -70,7 +69,8 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
         const delta = bytes.length * 8 - Fn.BITS;
         return delta > 0 ? num >> BigInt(delta) : num;
     }
-    const drbg = createHmacDrbg<TRet<Uint8Array>>(
+
+    const drbg = createHmacDrbg<Signature>(
         Fn.BYTES,
         Fn.BYTES,
         Fn.BYTES === 32 ? streebog256hmac : streebog512hmac
@@ -79,6 +79,110 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
     // Bytes to field
     const b2f = (bytes: TArg<Uint8Array>) => Fn.create(bytesToNumberBE(bytes));
     const prepareHash = (digest: TArg<Uint8Array>): bigint => b2f(digest) || Fn.ONE;
+
+    const hasLargeRecoveryLifts = Fn.ORDER * 2n + Fn.ONE < Fp.ORDER;
+
+    const assertRecoverableCurve = () => {
+        if (hasLargeRecoveryLifts)
+            throw new Error('"recovered" signatures are not supported for curves with cofactor > 2');
+    }
+
+    const validateFormat = (format: string) => {
+        if (format !== "compact" && format !== "recovered")
+            throw new Error("Invalid signature format");
+    }
+
+    const validateRS = (title: string, num: bigint): bigint => {
+        if (!Fn.isValidNot0(num)) throw new Error(`Invalid signature ${title}: out of range 1..n-1`);
+        return num;
+    }
+
+    const getRecoveryBit = (x: bigint, y: bigint, r: bigint): number => {
+        if (!Fp.isOdd) throw new Error("Field doesn't support isOdd");
+        return (x === r ? 0 : 2) | Number(Fp.isOdd(y));
+    }
+
+    class Signature implements ECDSASignature {
+        readonly r: bigint;
+        readonly s: bigint;
+        readonly recovery?: number;
+
+        constructor(r: bigint, s: bigint, recovery?: number) {
+            this.r = validateRS("r", r);
+            this.s = validateRS("s", s);
+            if (recovery != null) {
+                assertRecoverableCurve();
+                if (![0, 1, 2, 3].includes(recovery)) throw new Error("Invalid recovery id");
+                this.recovery = recovery;
+            }
+            Object.freeze(this);
+        }
+
+        static fromBytes(bytes: TArg<Uint8Array>, format: SignatureFormat = "compact"): Signature {
+            validateFormat(format);
+            abytes(bytes, format === "compact" ? lengths.signature : lengths.signature + 1, "signature");
+            let recid: number | undefined;
+            if (format === "recovered") {
+                recid = bytes[0];
+                bytes = bytes.subarray(1);
+            }
+
+            return new Signature(
+                Fn.fromBytes(bytes.subarray(0, Fn.BYTES)),
+                Fn.fromBytes(bytes.subarray(Fn.BYTES)),
+                recid
+            );
+        }
+
+        static fromHex(hex: string, format?: SignatureFormat): Signature {
+            return this.fromBytes(hexToBytes(hex), format);
+        }
+
+        addRecoveryBit(recovery: number): RecoveredSignature {
+            return new Signature(this.r, this.s, recovery) as RecoveredSignature;
+        }
+
+        hasHighS(): boolean {
+            const HALF = Fn.ORDER >> Fn.ONE;
+            return this.s > HALF;
+        }
+
+        recoverPublicKey(digest: TArg<Uint8Array>): WeierstrassPoint<bigint> {
+            abytes(digest, undefined, "digest");
+            if (this.recovery == null) throw new Error("Invalid recovery id: must be present");
+
+            const radj = this.recovery >= 2 ? this.r + Fn.ORDER : this.r;
+            if (!Fp.isValid(radj)) throw new Error("Invalid recovery id: sig.r + n != R.x");
+            const R = Point.fromBytes(concatBytes(
+                Uint8Array.of((this.recovery & 1) === 0 ? 2 : 3),
+                Fp.toBytes(radj)
+            ));
+
+            const ir = Fn.inv(this.r);
+            const P = BASE.mulAddUnsafe(Fn.mul(this.s, ir), R, Fn.neg(Fn.mul(prepareHash(digest), ir)));
+            if (P.is0()) throw new Error("Invalid recovery: point at infinity");
+            P.assertValidity();
+
+            return P;
+        }
+
+        toBytes(format: SignatureFormat = "compact"): TRet<Uint8Array> {
+            validateFormat(format);
+            const rs = concatBytes(Fn.toBytes(this.r), Fn.toBytes(this.s));
+            if (format === "compact") return rs;
+            assertRecoverableCurve();
+            if (this.recovery == null) throw new Error("Invalid recovery id: must be present");
+
+            return concatBytes(Uint8Array.of(this.recovery), rs);
+        }
+        
+        toHex(format?: SignatureFormat): string {
+            return bytesToHex(this.toBytes(format));
+        }
+    }
+    type RecoveredSignature = Signature & { recovery: number };
+    Object.freeze(Signature.prototype);
+    Object.freeze(Signature);
 
     /**
      * Deserialize point
@@ -114,27 +218,26 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
     const sign = (secretKey: TArg<Uint8Array>, digest: TArg<Uint8Array>, opts?: SignOpts) => {
         abytes(secretKey, undefined, "secretKey");
         abytes(digest, undefined, "digest");
-        const { rand, extraEntropy } = opts ?? {};
+        const { rand, extraEntropy, format = "compact" } = opts ?? {};
         const d = Fn.fromBytes(secretKey);
         if(!Fn.isValidNot0(d)) throw new Error("Invalid private key");
         const e = prepareHash(digest);
 
-        const k2sig = (k: bigint): TRet<Uint8Array> | undefined => {
+        const k2sig = (k: bigint): Signature | undefined => {
             if (!Fn.isValidNot0(k)) return;
-            const r = Fn.create(BASE.multiply(k).x);
+            const q = BASE.multiply(k);
+            const r = Fn.create(q.x);
             if (r === Fn.ZERO) return;
             const s = Fn.add(Fn.mul(r, d), Fn.mul(k, e));
             if (s === Fn.ZERO) return;
-            return concatBytes(Fn.toBytes(r), Fn.toBytes(s));
+            return new Signature(r, s, hasLargeRecoveryLifts ? undefined : getRecoveryBit(q.x, q.y, r));
         }
 
+        let sig: Signature | undefined;
         if (rand) {
-            const sig = k2sig(b2f(rand));
+            sig = k2sig(b2f(rand));
             if (!sig) throw new Error("Invalid rand specified");
-            return sig;
-        }
-
-        return drbg(
+        } else sig = drbg(
             concatBytes(
                 secretKey,
                 Fn.toBytes(Fn.create(bits2int(digest))),
@@ -142,6 +245,8 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
             ),
             T => k2sig(bits2int(T))
         );
+
+        return sig.toBytes(format);
     }
 
     /**
@@ -160,21 +265,26 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
     const verify = (
         publicKey: TArg<Uint8Array>,
         digest: TArg<Uint8Array>,
-        signature: TArg<Uint8Array>
+        signature: TArg<Uint8Array>,
+        opts?: VerifyOpts
     ) => {
         abytes(publicKey, undefined, "publicKey");
         abytes(digest, undefined, "digest");
-        abytes(signature, lengths.signature, "signature");
-        const r = Fn.fromBytes(signature.subarray(0, Fn.BYTES)),
-            s = Fn.fromBytes(signature.subarray(Fn.BYTES));
-        if(!Fn.isValidNot0(r) || !Fn.isValidNot0(s)) return false;
+        const format = opts?.format ?? "compact";
+        validateFormat(format);
+        if (format === "recovered") assertRecoverableCurve();
 
-        const v = Fn.inv(prepareHash(digest)),
-            z1 = Fn.mul(s, v),
-            z2 = Fn.mul(Fn.neg(r), v);
         try {
+            const sig = Signature.fromBytes(signature, format);
+            const v = Fn.inv(prepareHash(digest)),
+                z1 = Fn.mul(sig.s, v),
+                z2 = Fn.mul(Fn.neg(sig.r), v);
+
             const R = BASE.mulAddUnsafe(z1, deserializePoint(publicKey), z2);
-            return Fn.create(R.x) === r;
+            if (format === "recovered" && sig.recovery !== getRecoveryBit(R.x, R.y, sig.r))
+                return false;
+
+            return Fn.create(R.x) === sig.r;
         } catch { return false; }
     }
 
@@ -244,20 +354,24 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
         }
     }
 
+    const recoverPublicKey = (
+        signature: TArg<Uint8Array>,
+        digest: TArg<Uint8Array>
+    ): TRet<Uint8Array> => Signature.fromBytes(signature, "recovered").recoverPublicKey(digest)
+        .toBytes(false).subarray(1) as TRet<Uint8Array>;
+
     const utils = Object.freeze({ uv2xy, xy2uv, swapHalves, reverseCoords, parameters, deserializePoint });
 
     return Object.freeze({
-        Point, getPublicKey, getSharedSecret,
-        sign, verify,
+        Point, Signature, getPublicKey, getSharedSecret,
+        sign, verify, recoverPublicKey,
         keygen, lengths, utils
     });
 }
 
 export type { GostCurveParameters } from "./const.js";
-/** GOST R 34.10-2001 CryptoCom curve */
-export const gost2001CC = /* @__PURE__ */ gost3410(GOSTR3410_2001_PARAM_SET_CC);
 /** GOST R 34.10-2001 test curve */
-export const gost2001Test = /* @__PURE__ */ gost3410(GOSTR3410_2001_TEST_PARAM_SET);
+export const gost256Test = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_TEST_PARAM_SET);
 /** GOST R 34.10-2012 256 bit `A` curve */
 export const gost256A = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_A);
 /** GOST R 34.10-2012 256 bit `B` curve (aka CryptoPro `A` and `X-A`) */
@@ -277,7 +391,7 @@ export const gost512C = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_C)
 
 /** Standard curves */
 export const CURVES = {
-    gost2001CC, gost2001Test,
+    gost256Test,
     gost256A, gost256B, gost256C, gost256D,
     gost512Test, gost512A, gost512B, gost512C
 }

@@ -1,4 +1,4 @@
-import type { AffinePoint, WeierstrassPoint, WeierstrassPointCons } from "@noble/curves/abstract/weierstrass.js";
+import type { AffinePoint, ECDSASignatureCons, WeierstrassPoint, WeierstrassPointCons } from "@noble/curves/abstract/weierstrass.js";
 import type { CHash, Hash, TArg, TRet } from "@noble/hashes/utils.js";
 import type { GostCurveParameters } from "./gost3410/index.js";
 import type { _HMAC } from "@noble/hashes/hmac.js";
@@ -69,13 +69,23 @@ export type Keygen = (seed?: TArg<Uint8Array>) => {
     publicKey: TRet<Uint8Array>;
 }
 
+/** Signature serialization format: `R ‖ S` or `recovery ‖ R ‖ S` */
+export type SignatureFormat = "compact" | "recovered";
+
 /** 
  * - `extraEntropy` - Creates signatures with increased security (Adding randomness to deterministic generator)
+ * - `format` - Signature format (default: 'compact')
  * - `rand` - Specify custom ephemeral key **(DO NOT USE IN PRODUCTION)**
  */
 export type SignOpts = {
     rand?: TArg<Uint8Array>;
     extraEntropy?: boolean;
+    format?: SignatureFormat;
+}
+
+export type VerifyOpts = {
+    /** Signature encoding to accept */
+    format?: SignatureFormat;
 }
 
 /** GOST R 34.10 signer */
@@ -110,7 +120,7 @@ export type ECDSA = {
      *   R == r
      * ```
      */
-    verify: (publicKey: TArg<Uint8Array>, digest: TArg<Uint8Array>, signature: TArg<Uint8Array>) => boolean;
+    verify: (publicKey: TArg<Uint8Array>, digest: TArg<Uint8Array>, signature: TArg<Uint8Array>, opts?: VerifyOpts) => boolean;
     /** Keypair generator */
     keygen: Keygen;
     /**
@@ -123,6 +133,10 @@ export type ECDSA = {
     getSharedSecret: (hash: CHash, secretKeyA: TArg<Uint8Array>, publicKeyB: TArg<Uint8Array>, ukm: TArg<Uint8Array>) => TRet<Uint8Array>;
     /** Constructor and metadata helpers for Weierstrass points */
     Point: WeierstrassPointCons<bigint>;
+    /** Recovers public key from a `recovered` signature (`recovery ‖ R ‖ S`) and message hash */
+    recoverPublicKey: (signature: TArg<Uint8Array>, digest: TArg<Uint8Array>) => TRet<Uint8Array>;
+    /** Signature class */
+    Signature: ECDSASignatureCons;
     /** Utils */
     utils: {
         /** Convert point from Twisted Edwards to Weierstrass (if supported) */
@@ -151,4 +165,4 @@ export type CHmac<T extends Hash<T> = Hash<any>> = {
     readonly blockLen: number;
     readonly canXOF: boolean;
     create(key: TArg<Uint8Array>): _HMAC<T>;
-} & HmacFn
+} & HmacFn;
