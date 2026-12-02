@@ -52,7 +52,7 @@ jobs:
           subject-path: ${{ steps.pack.outputs.path }}
 
       - name: Publish to npm
-        run: npm publish "${{ steps.pack.outputs.path }}" --provenance --access public
+        run: npm publish "./${{ steps.pack.outputs.path }}" --provenance --access public
 
       - name: Upload tarball to GitHub release
         if: github.event_name == 'release'
