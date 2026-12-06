@@ -1,8 +1,8 @@
-import { abytes, copyBytes, type TArg, type TRet, equalBytes, anumber } from "@noble/curves/utils.js";
+import { abytes, copyBytes, type TArg, type TRet, createView, anumber } from "@noble/hashes/utils.js";
 import type { AEADMode, Cipher } from "../types.js";
 import { _2_32, xorBytesInPlace } from "../utils.js";
 import { gf64Multiply, gf128Multiply } from "../gf/index.js"; 
-import { createView } from "@noble/hashes/utils.js";
+import { equalBytes } from "@noble/curves/utils.js";
 
 /**
  * **EN:** Multilinear Galois (MGM) mode (AEAD)

@@ -1,10 +1,11 @@
-import { abytes, concatBytes, type TArg, type TRet, equalBytes, abool } from "@noble/curves/utils.js";
+import { abytes, concatBytes, type TArg, type TRet, abool } from "@noble/hashes/utils.js";
 import type { Cipher, WrapMode, WrapModeMagma } from "../types.js";
 import { mac as _mac, mac_legacy } from "./mac.js";
 import { ctr } from "./ctr.js";
 import { MagmaLegacy } from "../magma/index.js";
 import { ecb } from "./ecb.js";
 import { cp_kek_diversify } from "./_keytransform.js";
+import { equalBytes } from "@noble/curves/utils.js";
 
 /** 
  * **EN:** KExp15/KImp15 key wrapping

@@ -2,11 +2,10 @@
  * Implementation of GOST R 34.11-94 ([RFC 5831](https://datatracker.ietf.org/doc/html/rfc5831.html)) hash function
  * @module
  */
-import { abytes, aexists, aoutput, clean, createHasher, type CHash, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { abytes, aexists, aoutput, clean, createHasher, createView, type CHash, type TArg, type TRet } from "@noble/hashes/utils.js";
 import { HashMD } from "@noble/hashes/_md.js";
 import { MagmaLegacy } from "../magma/index.js";
 import { GOSTR_3411_94_CRYPTOPRO_PARAM_SET } from "../magma/const.js";
-import { numberToBytesBE } from "@noble/curves/utils.js";
 
 const C3 = new Uint8Array([
     0xff, 0x00, 0xff, 0xff, 0x00, 0x00, 0x00, 0xff,
@@ -52,17 +51,15 @@ const encrypt = (cipher: MagmaLegacy, plaintext: TArg<Uint8Array>, offset: numbe
 }
 
 const _step = (
-    hin: TArg<Uint8Array>,
-    m: TArg<Uint8Array>,
-    sbox: TArg<Uint8Array>,
-    out: TArg<Uint8Array>
+    h: TArg<Uint8Array>,
+    sbox: TArg<Uint8Array>
 ) => {
-    deriveKey(hin, m);
+    deriveKey(h, BLOCK);
     const k1 = new MagmaLegacy(KEY, sbox);
 
-    U.set(hin);
+    U.set(h);
     A(U);
-    V.set(m);
+    V.set(BLOCK);
     A(V);
     A(V);
     deriveKey(U, V);
@@ -81,18 +78,18 @@ const _step = (
     deriveKey(U, V);
     const k4 = new MagmaLegacy(KEY, sbox);
 
-    encrypt(k4, hin, 0);
-    encrypt(k3, hin, 8);
-    encrypt(k2, hin, 16);
-    encrypt(k1, hin, 24);
+    encrypt(k4, h, 0);
+    encrypt(k3, h, 8);
+    encrypt(k2, h, 16);
+    encrypt(k1, h, 24);
 
     for (let i = 0; i < 12; i++) chi(X);
-    for (let i = 0; i < 32; i++) W[i] = X[i] ^ m[i];
+    for (let i = 0; i < 32; i++) W[i] = X[i] ^ BLOCK[i];
     chi(W);
-    for (let i = 0; i < 32; i++) X[i] = hin[i] ^ W[i];
+    for (let i = 0; i < 32; i++) X[i] = h[i] ^ W[i];
     for (let i = 0; i < 61; i++) chi(X);
 
-    out.set(X);
+    h.set(X);
 }
 
 /** Internal GOST R 34.11-94 hash class */
@@ -117,7 +114,7 @@ export class _Gost341194 extends HashMD<_Gost341194> {
             c = s >> 8;
             BLOCK[31 - i] = b;
         }
-        _step(this.h, BLOCK, this.sbox, this.h);
+        _step(this.h, this.sbox);
     }
 
     // Unused
@@ -137,9 +134,13 @@ export class _Gost341194 extends HashMD<_Gost341194> {
             this.process(this.view);
         }
 
-        _step(this.h, numberToBytesBE(BigInt(this.length) * 8n, 32), this.sbox, this.h);
+        const bits = this.length * 8, view = createView(BLOCK);
+        clean(BLOCK);
+        view.setUint32(24, Math.floor(bits / 2 ** 32));
+        view.setUint32(28, bits >>> 0);
+        _step(this.h, this.sbox);
         for (let i = 0; i < 32; i++) BLOCK[i] = this.checksum[31 - i];
-        _step(this.h, BLOCK, this.sbox, this.h);
+        _step(this.h, this.sbox);
         for (let i = 0; i < 32; i++) out[i] = this.h[31 - i];
         this.roundClean();
     }

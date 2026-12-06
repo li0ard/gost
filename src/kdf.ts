@@ -1,10 +1,10 @@
 import { streebog256hmac } from "./hmac.js";
-import { numberToBytesBE, type TArg, type TRet } from "@noble/curves/utils.js";
+import { numberToBytesBE } from "@noble/curves/utils.js";
 import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { streebog256, streebog512 } from "./streebog/index.js";
 import { gost341194 } from "./gost341194/index.js";
 import { _0, _NULL, filled, xorBytesInPlace } from "./utils.js";
-import { kdfInputToBytes, utf8ToBytes, type KDFInput } from "@noble/hashes/utils.js";
+import { kdfInputToBytes, utf8ToBytes, type KDFInput, type TArg, type TRet } from "@noble/hashes/utils.js";
 
 const _36 = /* @__PURE__ */ filled(64, 0x36),
     _6A = /* @__PURE__ */ filled(64, 0x6A), // 0x36 ^ 0x5C
