@@ -1,4 +1,4 @@
-import { hexToBytes, type TRet } from "@noble/hashes/utils.js";
+import { hexToBytes } from "@noble/hashes/utils.js";
 import { describe, test, expect } from "bun:test";
 import { streebog256, streebog512 } from ".";
 
@@ -7,8 +7,8 @@ const performTest = (
     expected256: Uint8Array,
     expected512: Uint8Array
 ) => {
-    expect(streebog256(input)).toStrictEqual(expected256 as TRet<Uint8Array>);
-    expect(streebog512(input)).toStrictEqual(expected512 as TRet<Uint8Array>);
+    expect(streebog256(input)).toStrictEqual(expected256 as Uint8Array<ArrayBuffer>);
+    expect(streebog512(input)).toStrictEqual(expected512 as Uint8Array<ArrayBuffer>);
 }
 
 describe("[HASH] Streebog (GOST R 34.11-2012)", () => {

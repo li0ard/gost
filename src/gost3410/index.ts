@@ -17,7 +17,7 @@
  * 
  * @module
  */
-import { bytesToNumberBE, concatBytes, type TArg, type TRet, randomBytes, abytes, createHmacDrbg, hexToBytes, bytesToHex } from "@noble/curves/utils.js";
+import { bytesToNumberBE, concatBytes, randomBytes, abytes, createHmacDrbg, hexToBytes, bytesToHex } from "@noble/curves/utils.js";
 import {
     type GostCurveParameters, GOSTR3410_2012_256_TEST_PARAM_SET,
     GOSTR3410_2012_256_PARAM_SET_A, GOSTR3410_2012_256_PARAM_SET_B,
@@ -33,12 +33,12 @@ import { ahash, type CHash, type Hash } from "@noble/hashes/utils.js";
 import { reverseBytes } from "../utils.js";
 import { streebog256hmac, streebog512hmac } from "../hmac.js";
 
-const swapHalves = (point: TArg<Uint8Array>): TRet<Uint8Array> => concatBytes(
+const swapHalves = (point: Uint8Array): Uint8Array<ArrayBuffer> => concatBytes(
     point.subarray(point.length / 2),
     point.subarray(0, point.length / 2)
 );
 
-const reverseCoords = (point: TArg<Uint8Array>): TRet<Uint8Array> => {
+const reverseCoords = (point: Uint8Array): Uint8Array<ArrayBuffer> => {
     if (point.length % 2 !== 0)
         throw new Error("Invalid point length");
     const half = point.length / 2;
@@ -63,7 +63,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
         seed: Math.max(getMinHashLength(Fn.ORDER), 16)
     });
 
-    const bits2int = (bytes: TArg<Uint8Array>): bigint => {
+    const bits2int = (bytes: Uint8Array): bigint => {
         if (bytes.length > 8192) throw new Error('input is too large');
         const num = bytesToNumberBE(bytes);
         const delta = bytes.length * 8 - Fn.BITS;
@@ -77,8 +77,8 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
     );
 
     // Bytes to field
-    const b2f = (bytes: TArg<Uint8Array>) => Fn.create(bytesToNumberBE(bytes));
-    const prepareHash = (digest: TArg<Uint8Array>): bigint => b2f(digest) || Fn.ONE;
+    const b2f = (bytes: Uint8Array) => Fn.create(bytesToNumberBE(bytes));
+    const prepareHash = (digest: Uint8Array): bigint => b2f(digest) || Fn.ONE;
 
     const hasLargeRecoveryLifts = Fn.ORDER * 2n + Fn.ONE < Fp.ORDER;
 
@@ -118,7 +118,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
             Object.freeze(this);
         }
 
-        static fromBytes(bytes: TArg<Uint8Array>, format: SignatureFormat = "compact"): Signature {
+        static fromBytes(bytes: Uint8Array, format: SignatureFormat = "compact"): Signature {
             validateFormat(format);
             abytes(bytes, format === "compact" ? lengths.signature : lengths.signature + 1, "signature");
             let recid: number | undefined;
@@ -147,7 +147,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
             return this.s > HALF;
         }
 
-        recoverPublicKey(digest: TArg<Uint8Array>): WeierstrassPoint<bigint> {
+        recoverPublicKey(digest: Uint8Array): WeierstrassPoint<bigint> {
             abytes(digest, undefined, "digest");
             if (this.recovery == null) throw new Error("Invalid recovery id: must be present");
 
@@ -166,7 +166,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
             return P;
         }
 
-        toBytes(format: SignatureFormat = "compact"): TRet<Uint8Array> {
+        toBytes(format: SignatureFormat = "compact"): Uint8Array<ArrayBuffer> {
             validateFormat(format);
             const rs = concatBytes(Fn.toBytes(this.r), Fn.toBytes(this.s));
             if (format === "compact") return rs;
@@ -190,7 +190,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
      * If there's uncompressed point without prefix -> add prefix and deserialize
      * Otherwise deserialize as usual
      */
-    const deserializePoint = (point: TArg<Uint8Array>): WeierstrassPoint<bigint> => {
+    const deserializePoint = (point: Uint8Array): WeierstrassPoint<bigint> => {
         if(point.length === 2 * Fp.BYTES) return Point.fromBytes(concatBytes(
             _4, point
         ));
@@ -200,8 +200,8 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
     /**
      * Computes public key for a secret key. Checks for validity of the secret key.
      */
-    const getPublicKey = (secretKey: TArg<Uint8Array>): TRet<Uint8Array> =>
-        BASE.multiply(Fn.fromBytes(secretKey)).toBytes(false).subarray(1) as TRet<Uint8Array>;
+    const getPublicKey = (secretKey: Uint8Array): Uint8Array<ArrayBuffer> =>
+        BASE.multiply(Fn.fromBytes(secretKey)).toBytes(false).subarray(1);
 
     /**
      * Signs a message hash with a secret key.
@@ -215,7 +215,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
      *   s = (r ⋅ d + k ⋅ e) mod n
      * ```
      */
-    const sign = (secretKey: TArg<Uint8Array>, digest: TArg<Uint8Array>, opts?: SignOpts) => {
+    const sign = (secretKey: Uint8Array, digest: Uint8Array, opts?: SignOpts): Uint8Array<ArrayBuffer> => {
         abytes(secretKey, undefined, "secretKey");
         abytes(digest, undefined, "digest");
         const { rand, extraEntropy, format = "compact" } = opts ?? {};
@@ -262,12 +262,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
      *   R == r
      * ```
      */
-    const verify = (
-        publicKey: TArg<Uint8Array>,
-        digest: TArg<Uint8Array>,
-        signature: TArg<Uint8Array>,
-        opts?: VerifyOpts
-    ) => {
+    const verify = (publicKey: Uint8Array, digest: Uint8Array, signature: Uint8Array, opts?: VerifyOpts): boolean => {
         abytes(publicKey, undefined, "publicKey");
         abytes(digest, undefined, "digest");
         const format = opts?.format ?? "compact";
@@ -295,12 +290,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
      * @param hash Hash function to use (GOST R 34.11-94, Streebog-256, Streebog-512)
      * @param ukm User keying material (aka salt, VKO-factor)
      */
-    const getSharedSecret = (
-        hash: CHash<Hash<any>>,
-        secretKeyA: TArg<Uint8Array>,
-        publicKeyB: TArg<Uint8Array>,
-        ukm: TArg<Uint8Array>
-    ): TRet<Uint8Array> => {
+    const getSharedSecret = (hash: CHash<Hash<any>>, secretKeyA: Uint8Array, publicKeyB: Uint8Array, ukm: Uint8Array): Uint8Array<ArrayBuffer> => {
         ahash(hash);
         abytes(secretKeyA, undefined, "secretKeyA");
         abytes(publicKeyB, undefined, "publicKeyB");
@@ -316,7 +306,7 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
     }
 
     const keygen = createKeygen(
-        (seed?: TArg<Uint8Array>) => mapHashToField(
+        (seed?: Uint8Array) => mapHashToField(
             abytes(seed ?? randomBytes(lengths.seed), lengths.seed, 'seed'), 
             Fn.ORDER
         ),
@@ -354,11 +344,8 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
         }
     }
 
-    const recoverPublicKey = (
-        signature: TArg<Uint8Array>,
-        digest: TArg<Uint8Array>
-    ): TRet<Uint8Array> => Signature.fromBytes(signature, "recovered").recoverPublicKey(digest)
-        .toBytes(false).subarray(1) as TRet<Uint8Array>;
+    const recoverPublicKey = (signature: Uint8Array, digest: Uint8Array): Uint8Array<ArrayBuffer> => 
+        Signature.fromBytes(signature, "recovered").recoverPublicKey(digest).toBytes(false).subarray(1);
 
     const utils = Object.freeze({ uv2xy, xy2uv, swapHalves, reverseCoords, parameters, deserializePoint });
 
@@ -371,23 +358,23 @@ export const gost3410 = (parameters: GostCurveParameters): ECDSA => {
 
 export type { GostCurveParameters } from "./const.js";
 /** GOST R 34.10-2001 test curve */
-export const gost256Test = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_TEST_PARAM_SET);
+export const gost256Test: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_TEST_PARAM_SET);
 /** GOST R 34.10-2012 256 bit `A` curve */
-export const gost256A = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_A);
+export const gost256A: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_A);
 /** GOST R 34.10-2012 256 bit `B` curve (aka CryptoPro `A` and `X-A`) */
-export const gost256B = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_B);
+export const gost256B: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_B);
 /** GOST R 34.10-2012 256 bit `C` curve (aka CryptoPro `B`) */
-export const gost256C = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_C);
+export const gost256C: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_C);
 /** GOST R 34.10-2012 256 bit `D` curve (aka CryptoPro `C` and `X-B`) */
-export const gost256D = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_D);
+export const gost256D: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_256_PARAM_SET_D);
 /** GOST R 34.10-2012 512 bit test curve */
-export const gost512Test = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_TEST_PARAM_SET);
+export const gost512Test: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_TEST_PARAM_SET);
 /** GOST R 34.10-2012 512 bit `A` curve */
-export const gost512A = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_A);
+export const gost512A: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_A);
 /** GOST R 34.10-2012 512 bit `B` curve */
-export const gost512B = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_B);
+export const gost512B: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_B);
 /** GOST R 34.10-2012 512 bit `C` curve */
-export const gost512C = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_C);
+export const gost512C: ECDSA = /* @__PURE__ */ gost3410(GOSTR3410_2012_512_PARAM_SET_C);
 
 /** Standard curves */
 export const CURVES = {

@@ -1,4 +1,4 @@
-import { abytes, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { abytes } from "@noble/hashes/utils.js";
 import type { BlockMode, Cipher } from "../types.js";
 import { abytesAligned, splitBlocks, xorBytesInPlace } from "../utils.js";
 
@@ -7,12 +7,12 @@ import { abytesAligned, splitBlocks, xorBytesInPlace } from "../utils.js";
  * 
  * **RU:** Режим гаммирования с обратной связью по шифртексту
  */
-export const cfb = (cipher: Cipher, iv: TArg<Uint8Array>): BlockMode => {
+export const cfb = (cipher: Cipher, iv: Uint8Array): BlockMode => {
     const bs = cipher.blockSize;
     abytesAligned(iv, bs, "iv");
 
     return Object.freeze({
-        encrypt: (plaintext: TArg<Uint8Array>): TRet<Uint8Array> => {
+        encrypt: (plaintext: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(plaintext, undefined, "plaintext");
             const r = splitBlocks(iv, bs), out = new Uint8Array(plaintext.length);
             let h = 0;
@@ -26,7 +26,7 @@ export const cfb = (cipher: Cipher, iv: TArg<Uint8Array>): BlockMode => {
 
             return out;
         },
-        decrypt: (ciphertext: TArg<Uint8Array>): TRet<Uint8Array> => {
+        decrypt: (ciphertext: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(ciphertext, undefined, "ciphertext");
             const r = splitBlocks(iv, bs), out = new Uint8Array(ciphertext.length);
             let h = 0;
@@ -35,7 +35,7 @@ export const cfb = (cipher: Cipher, iv: TArg<Uint8Array>): BlockMode => {
                     block = out.subarray(i, i + bs);
                 block.set(ct);
                 xorBytesInPlace(block, cipher.encrypt(r[h]));
-                r[h] = ct as TRet<Uint8Array>;
+                r[h] = ct as Uint8Array<ArrayBuffer>;
                 h = (h + 1) % r.length;
             }
 

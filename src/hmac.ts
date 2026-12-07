@@ -1,16 +1,16 @@
-import type { CHash, Hash, TArg } from "@noble/hashes/utils.js";
+import type { CHash, Hash } from "@noble/hashes/utils.js";
 import { type _HMAC, hmac } from "@noble/hashes/hmac.js";
-import { streebog256, streebog512 } from "./streebog/index.js";
-import { gost341194 } from "./gost341194/index.js";
+import { type _Streebog256, type _Streebog512, streebog256, streebog512 } from "./streebog/index.js";
+import { type _Gost341194, gost341194 } from "./gost341194/index.js";
 import type { CHmac } from "./types.js";
 
 const createHmac = <T extends Hash<T>>(hash: CHash<T>): CHmac<T> => {
-    const hmacC = (key: TArg<Uint8Array>, msg: TArg<Uint8Array>) =>
+    const hmacC = (key: Uint8Array, msg: Uint8Array) =>
         hmac(hash, key, msg);
     hmacC.outputLen = hash.outputLen;
     hmacC.blockLen = hash.blockLen;
     hmacC.canXOF = false;
-    hmacC.create = (key: TArg<Uint8Array>) => hmac.create(hash, key);
+    hmacC.create = (key: Uint8Array) => hmac.create(hash, key);
 
     return Object.freeze(hmacC);
 }
@@ -30,7 +30,7 @@ const createHmac = <T extends Hash<T>>(hash: CHash<T>): CHmac<T> => {
  * const mac2 = streebog256hmac.create(key).update(message).digest();
  * ```
  */
-export const streebog256hmac = /* @__PURE__ */ createHmac(streebog256);
+export const streebog256hmac: CHmac<_Streebog256> = /* @__PURE__ */ createHmac(streebog256);
 
 /**
  * HMAC over Streebog-512 hash function
@@ -47,7 +47,7 @@ export const streebog256hmac = /* @__PURE__ */ createHmac(streebog256);
  * const mac2 = streebog512hmac.create(key).update(message).digest();
  * ```
  */
-export const streebog512hmac = /* @__PURE__ */ createHmac(streebog512);
+export const streebog512hmac: CHmac<_Streebog512> = /* @__PURE__ */ createHmac(streebog512);
 
 /**
  * HMAC over GOST R 34.11-94 hash function
@@ -64,4 +64,4 @@ export const streebog512hmac = /* @__PURE__ */ createHmac(streebog512);
  * const mac2 = gost341194hmac.create(key).update(message).digest();
  * ```
  */
-export const gost341194hmac = /* @__PURE__ */ createHmac(gost341194);
+export const gost341194hmac: CHmac<_Gost341194> = /* @__PURE__ */ createHmac(gost341194);

@@ -2,12 +2,12 @@
  * Implementation of GOST R 34.12-2015 ([RFC 7801](https://datatracker.ietf.org/doc/html/rfc7801.html)) "Kuznyechik" block cipher
  * @module
  */
-import { abytes, clean, copyBytes, swap32IfBE, u32, u8, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { abytes, clean, copyBytes, swap32IfBE, u32, u8 } from "@noble/hashes/utils.js";
 import { PI, L as L_ } from "./const.js";
 import type { Cipher } from "../types.js";
 import { gf256Multiply } from "../gf/index.js";
 
-const L = (input: TArg<Uint8Array>) => {
+const L = (input: Uint8Array) => {
     let p = 0;
     for (let n = 0; n < 16; n++) {
         let c = 0;
@@ -18,7 +18,7 @@ const L = (input: TArg<Uint8Array>) => {
     }
 }
 
-const LR = (input: TArg<Uint8Array>) => {
+const LR = (input: Uint8Array) => {
     let p = 0;
     for (let n = 0; n < 16; n++) {
         let c = 0;
@@ -29,7 +29,7 @@ const LR = (input: TArg<Uint8Array>) => {
     }
 }
 
-const genTable = (sbox: TArg<Uint8Array>, fn: (x: TArg<Uint8Array>) => void) => {
+const genTable = (sbox: Uint8Array, fn: (x: Uint8Array) => void) => {
     const table = new Uint32Array(16 * 256 * 4),
         basis = new Uint32Array(8 * 4),
         b = new Uint8Array(16),
@@ -72,7 +72,7 @@ const T_ENC = /* @__PURE__ */ genTable(PI, L),
     T_DEC = /* @__PURE__ */ genTable(PI_REV, LR),
     T_LINV = /* @__PURE__ */ genTable(Uint8Array.from({ length: 256 }, (_, i) => i), LR);
 
-const lookup = (table: TArg<Uint32Array>, s: TArg<Uint32Array>) => {
+const lookup = (table: Uint32Array, s: Uint32Array) => {
     let a = 0, b = 0, c = 0, d = 0;
     for (let i = 0; i < 16; i++) {
         const j = ((i << 8) | ((s[i >> 2] >>> ((i & 3) << 3)) & 0xff)) << 2;
@@ -83,7 +83,7 @@ const lookup = (table: TArg<Uint32Array>, s: TArg<Uint32Array>) => {
     s[2] = c; s[3] = d;
 }
 
-const xor4 = (s: TArg<Uint32Array>, k: TArg<Uint32Array>, o = 0) => {
+const xor4 = (s: Uint32Array, k: Uint32Array, o = 0) => {
     s[0] ^= k[o]; s[1] ^= k[o + 1];
     s[2] ^= k[o + 2]; s[3] ^= k[o + 3];
 }
@@ -96,7 +96,7 @@ export class Kuznyechik implements Cipher {
     private rkInv = new Uint32Array(40);
     private k0: Uint8Array;
 
-    constructor(key: TArg<Uint8Array>) {
+    constructor(key: Uint8Array) {
         abytes(key, this.keySize, "key");
         u8(this.rk).set(key);
         swap32IfBE(this.rk.subarray(0, 8));
@@ -128,7 +128,7 @@ export class Kuznyechik implements Cipher {
         clean(a, b, t);
     }
 
-    encrypt(plaintext: TArg<Uint8Array>): TRet<Uint8Array> {
+    encrypt(plaintext: Uint8Array): Uint8Array<ArrayBuffer> {
         abytes(plaintext, this.blockSize, "plaintext");
         const out = copyBytes(plaintext),
             s = swap32IfBE(u32(out));
@@ -142,7 +142,7 @@ export class Kuznyechik implements Cipher {
         return out;
     }
 
-    decrypt(ciphertext: TArg<Uint8Array>): TRet<Uint8Array> {
+    decrypt(ciphertext: Uint8Array): Uint8Array<ArrayBuffer> {
         abytes(ciphertext, this.blockSize, "ciphertext");
         const out = copyBytes(ciphertext),
             s = swap32IfBE(u32(out));

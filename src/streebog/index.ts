@@ -2,7 +2,7 @@
  * Implementation of GOST R 34.11-2012 ([RFC 6986](https://datatracker.ietf.org/doc/html/rfc6986.html)) "Streebog" hash function
  * @module
  */
-import { aexists, aoutput, clean, createHasher, createView, type CHash, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { aexists, aoutput, clean, createHasher, createView, type CHash } from "@noble/hashes/utils.js";
 import { A, C } from "./const.js";
 import { PI } from "../kuznyechik/const.js";
 import { HashMD } from "@noble/hashes/_md.js";
@@ -35,7 +35,7 @@ const K = new Uint32Array(16),
     Y = new Uint32Array(16),
     M = new Uint32Array(16);
 
-const LPS = (x: TArg<Uint32Array>, out: TArg<Uint32Array>) => {
+const LPS = (x: Uint32Array, out: Uint32Array) => {
     for (let o = 0; o < 2; o++) {
         const x0 = x[o], x1 = x[2 + o], x2 = x[4 + o], x3 = x[6 + o],
             x4 = x[8 + o], x5 = x[10 + o], x6 = x[12 + o], x7 = x[14 + o];
@@ -57,7 +57,7 @@ const LPS = (x: TArg<Uint32Array>, out: TArg<Uint32Array>) => {
 }
 
 // h will be mutated
-const G = (h: TArg<Uint32Array>, n: TArg<Uint32Array> | null, m: TArg<Uint32Array>) => {
+const G = (h: Uint32Array, n: Uint32Array | null, m: Uint32Array) => {
     if (n) for (let i = 0; i < 16; i++) X[i] = n[i] ^ h[i];
     else X.set(h);
     LPS(X, K);
@@ -73,7 +73,7 @@ const G = (h: TArg<Uint32Array>, n: TArg<Uint32Array> | null, m: TArg<Uint32Arra
     for (let i = 0; i < 16; i++) h[i] ^= S[i] ^ m[i];
 }
 
-const add512 = (dst: TArg<Uint32Array>, src: TArg<Uint32Array>) => {
+const add512 = (dst: Uint32Array, src: Uint32Array) => {
     let carry = 0;
     for (let i = 15; i >= 0; i--) {
         const s = dst[i] + src[i] + carry;
@@ -82,7 +82,7 @@ const add512 = (dst: TArg<Uint32Array>, src: TArg<Uint32Array>) => {
     }
 }
 
-const addNum = (dst: TArg<Uint32Array>, x: number) => {
+const addNum = (dst: Uint32Array, x: number) => {
     let s = dst[15] + x;
     dst[15] = s;
     let carry = s > 0xffffffff ? 1 : 0;
@@ -99,9 +99,9 @@ const loadBlock = (v: DataView, off: number = 0) => {
 
 /** Streebog (GOST R 34.11-2012) hash function */
 class Streebog<T extends Streebog<T>> extends HashMD<T> {
-    protected hash = new Uint32Array(16);
-    protected n = new Uint32Array(16);
-    protected sigma = new Uint32Array(16);
+    protected hash: Uint32Array = new Uint32Array(16);
+    protected n: Uint32Array = new Uint32Array(16);
+    protected sigma: Uint32Array = new Uint32Array(16);
 
     constructor(is512: boolean) {
         super(64, is512 ? 64 : 32, 0, true);
@@ -123,7 +123,7 @@ class Streebog<T extends Streebog<T>> extends HashMD<T> {
         clean(K, S, X, Y, M);
     }
 
-    override digestInto(out: TArg<Uint8Array>) {
+    override digestInto(out: Uint8Array) {
         aexists(this);
         aoutput(out, this);
         this.finished = true;
@@ -182,7 +182,7 @@ export class _Streebog512 extends Streebog<_Streebog512> {
  * streebog256.create().update(new Uint8Array([97, 98, 99])).digest();
  * ```
  */
-export const streebog256: TRet<CHash<_Streebog256>> = /* @__PURE__ */ createHasher(
+export const streebog256: CHash<_Streebog256> = /* @__PURE__ */ createHasher(
     () => new _Streebog256(),
     {
         oid: /* @__PURE__ */ Uint8Array.of(0x06, 0x08, 0x2A, 0x85, 0x03, 0x07, 0x01, 0x01, 0x02, 0x02)
@@ -201,7 +201,7 @@ export const streebog256: TRet<CHash<_Streebog256>> = /* @__PURE__ */ createHash
  * streebog512.create().update(new Uint8Array([97, 98, 99])).digest();
  * ```
  */
-export const streebog512: TRet<CHash<_Streebog512>> = /* @__PURE__ */ createHasher(
+export const streebog512: CHash<_Streebog512> = /* @__PURE__ */ createHasher(
     () => new _Streebog512(),
     {
         oid: /* @__PURE__ */ Uint8Array.of(0x06, 0x08, 0x2A, 0x85, 0x03, 0x07, 0x01, 0x01, 0x02, 0x03)

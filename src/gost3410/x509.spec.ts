@@ -1,4 +1,4 @@
-import { hexToBytes, type TArg } from "@noble/hashes/utils.js";
+import { hexToBytes } from "@noble/hashes/utils.js";
 import { test, expect } from "bun:test";
 import { AsnConvert, AsnProp, AsnPropTypes, OctetString } from "@peculiar/asn1-schema";
 import { Certificate } from "@peculiar/asn1-x509";
@@ -29,26 +29,26 @@ const toPkiAdapter = (signer: ECDSA) => {
 
     return Object.freeze({
         getPublicKey: (
-            secretKey: TArg<Uint8Array>
+            secretKey: Uint8Array
         ) => reverseCoords(signer.getPublicKey(reverseBytes(secretKey))),
 
         sign: (
-            secretKey: TArg<Uint8Array>,
-            digest: TArg<Uint8Array>,
+            secretKey: Uint8Array,
+            digest: Uint8Array,
             opts?: SignOpts
         ) => swapHalves(signer.sign(reverseBytes(secretKey), reverseBytes(digest), opts)),
 
         verify: (
-            publicKey: TArg<Uint8Array>,
-            digest: TArg<Uint8Array>,
-            signature: TArg<Uint8Array>
+            publicKey: Uint8Array,
+            digest: Uint8Array,
+            signature: Uint8Array
         ) => signer.verify(reverseCoords(publicKey), reverseBytes(digest), swapHalves(signature))
     });
 }
 
 const proceedCertitificate = (
-    certificate: TArg<Uint8Array>,
-    privateKey?: TArg<Uint8Array>,
+    certificate: Uint8Array,
+    privateKey?: Uint8Array,
 ) => {
     const parsed = AsnConvert.parse(certificate, Certificate);
     const parameters = AsnConvert.parse(parsed.tbsCertificate.subjectPublicKeyInfo.algorithm.parameters!, PublicKeyParameters);

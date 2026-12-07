@@ -1,20 +1,20 @@
-import { hexToBytes, type TArg, type TRet } from "@noble/curves/utils.js";
+import { hexToBytes } from "@noble/curves/utils.js";
 import { describe, test, expect } from "bun:test";
 import { CURVES, gost256Test, gost256A, gost256B, gost256C, gost256D, gost512A, gost512B, gost512C, gost512Test } from "./index.js";
 import type { ECDSA } from "../types.js";
 
 const performTest = (
     signer: ECDSA,
-    privKey: TArg<Uint8Array>,
-    digest: TArg<Uint8Array>,
-    rand: TArg<Uint8Array>,
-    expectedPk: TArg<Uint8Array>,
-    expectedSign: TArg<Uint8Array>
+    privKey: Uint8Array,
+    digest: Uint8Array,
+    rand: Uint8Array,
+    expectedPk: Uint8Array,
+    expectedSign: Uint8Array
 ) => {
     const publicKey = signer.getPublicKey(privKey);
     const signature = signer.sign(privKey, digest, { rand });
-    expect(publicKey).toStrictEqual(expectedPk as TRet<Uint8Array>);
-    expect(signature).toStrictEqual(expectedSign as TRet<Uint8Array>);
+    expect(publicKey).toStrictEqual(expectedPk as Uint8Array<ArrayBuffer>);
+    expect(signature).toStrictEqual(expectedSign as Uint8Array<ArrayBuffer>);
     expect(signer.verify(publicKey, digest, expectedSign)).toBeTrue();
 }
 

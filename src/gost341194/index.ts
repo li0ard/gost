@@ -2,7 +2,7 @@
  * Implementation of GOST R 34.11-94 ([RFC 5831](https://datatracker.ietf.org/doc/html/rfc5831.html)) hash function
  * @module
  */
-import { abytes, aexists, aoutput, clean, createHasher, createView, type CHash, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { abytes, aexists, aoutput, clean, createHasher, createView, type CHash } from "@noble/hashes/utils.js";
 import { HashMD } from "@noble/hashes/_md.js";
 import { MagmaLegacy } from "../magma/index.js";
 import { GOSTR_3411_94_CRYPTOPRO_PARAM_SET } from "../magma/const.js";
@@ -23,13 +23,13 @@ const U = new Uint8Array(32),
     TMP = new Uint8Array(8),
     CT = new Uint8Array(8);
 
-const A = (x: TArg<Uint8Array>) => {
+const A = (x: Uint8Array) => {
     for (let i = 0; i < 8; i++) TMP[i] = x[24 + i] ^ x[16 + i];
     x.copyWithin(8, 0, 24);
     x.set(TMP);
 }
 
-const chi = (y: TArg<Uint8Array>) => {
+const chi = (y: Uint8Array) => {
     const a = y[30] ^ y[28] ^ y[26] ^ y[24] ^ y[6] ^ y[0],
         b = y[31] ^ y[29] ^ y[27] ^ y[25] ^ y[7] ^ y[1];
     y.copyWithin(2, 0, 30);
@@ -37,22 +37,22 @@ const chi = (y: TArg<Uint8Array>) => {
     y[1] = b;
 }
 
-const deriveKey = (u: TArg<Uint8Array>, v: TArg<Uint8Array>) => {
+const deriveKey = (u: Uint8Array, v: Uint8Array) => {
     for (let n = 0; n < 32; n++) {
         const i = 31 - (n >> 2) - ((n & 3) << 3);
         KEY[n] = u[i] ^ v[i];
     }
 }
 
-const encrypt = (cipher: MagmaLegacy, plaintext: TArg<Uint8Array>, offset: number) => {
+const encrypt = (cipher: MagmaLegacy, plaintext: Uint8Array, offset: number) => {
     for (let i = 0; i < 8; i++) CT[i] = plaintext[offset + 7 - i];
     const e = cipher.encrypt(CT);
     for (let i = 0; i < 8; i++) X[offset + i] = e[7 - i];
 }
 
 const _step = (
-    h: TArg<Uint8Array>,
-    sbox: TArg<Uint8Array>
+    h: Uint8Array,
+    sbox: Uint8Array
 ) => {
     deriveKey(h, BLOCK);
     const k1 = new MagmaLegacy(KEY, sbox);
@@ -99,7 +99,7 @@ export class _Gost341194 extends HashMD<_Gost341194> {
 
     /** GOST R 34.11-94 hash function */
     constructor(
-        private sbox: TArg<Uint8Array> = GOSTR_3411_94_CRYPTOPRO_PARAM_SET
+        private sbox: Uint8Array = GOSTR_3411_94_CRYPTOPRO_PARAM_SET
     ) {
         super(32, 32, 0, true);
         abytes(sbox, 64, "sbox");
@@ -125,7 +125,7 @@ export class _Gost341194 extends HashMD<_Gost341194> {
         clean(U, V, W, X, KEY, BLOCK, TMP, CT);
     }
 
-    override digestInto(out: TArg<Uint8Array>) {
+    override digestInto(out: Uint8Array) {
         aexists(this);
         aoutput(out, this);
         this.finished = true;
@@ -174,4 +174,4 @@ export class _Gost341194 extends HashMD<_Gost341194> {
  * gost341194.create().update(new Uint8Array([97, 98, 99])).digest();
  * ```
  */
-export const gost341194: TRet<CHash<_Gost341194>> = /* @__PURE__ */ createHasher(() => new _Gost341194());
+export const gost341194: CHash<_Gost341194> = /* @__PURE__ */ createHasher(() => new _Gost341194());

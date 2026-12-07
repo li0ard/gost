@@ -1,4 +1,4 @@
-import { abytes, copyBytes, type TArg, type TRet, createView, anumber } from "@noble/hashes/utils.js";
+import { abytes, copyBytes, createView, anumber } from "@noble/hashes/utils.js";
 import type { AEADMode, Cipher } from "../types.js";
 import { _2_32, xorBytesInPlace } from "../utils.js";
 import { gf64Multiply, gf128Multiply } from "../gf/index.js"; 
@@ -9,7 +9,7 @@ import { equalBytes } from "@noble/curves/utils.js";
  * 
  * **RU:** Режим шифрования с имитозащитой и ассоциированными данными (AEAD)
  */
-export const mgm = (cipher: Cipher, nonce: TArg<Uint8Array>, tagSize = cipher.blockSize): AEADMode => {
+export const mgm = (cipher: Cipher, nonce: Uint8Array, tagSize = cipher.blockSize): AEADMode => {
     const bs = cipher.blockSize;
     if (bs !== 8 && bs !== 16)
         throw new Error("Only 64/128-bit blocksizes allowed");
@@ -41,14 +41,14 @@ export const mgm = (cipher: Cipher, nonce: TArg<Uint8Array>, tagSize = cipher.bl
             view.setUint32(off, Math.floor(bits / _2_32));
     }
 
-    const validateSizes = (plaintext: TArg<Uint8Array>, aad: TArg<Uint8Array>) => {
+    const validateSizes = (plaintext: Uint8Array, aad: Uint8Array) => {
         if (plaintext.length === 0 && aad.length === 0)
             throw new Error("At least one of plaintext or additional data required");
         if (BigInt(plaintext.length) + BigInt(aad.length) > maxSize)
             throw new Error("plaintext + additional data are too big");
     }
 
-    const crypt = (icn: TArg<Uint8Array>, data: TArg<Uint8Array>) => {
+    const crypt = (icn: Uint8Array, data: Uint8Array) => {
         icn[0] &= 0x7F;
         const enc = cipher.encrypt(icn), view = createView(enc);
         for (let offset = 0; offset < data.length; offset += bs) {
@@ -57,15 +57,15 @@ export const mgm = (cipher: Cipher, nonce: TArg<Uint8Array>, tagSize = cipher.bl
         }
     }
 
-    const auth = (icn: TArg<Uint8Array>, text: TArg<Uint8Array>, aad: TArg<Uint8Array>): TRet<Uint8Array> => {
+    const auth = (icn: Uint8Array, text: Uint8Array, aad: Uint8Array): Uint8Array<ArrayBuffer> => {
         icn[0] |= 0x80;
         const enc = cipher.encrypt(icn), encView = createView(enc),
             sum = new Uint8Array(bs);
-        const updateSum = (block: TArg<Uint8Array>) => {
+        const updateSum = (block: Uint8Array) => {
             xorBytesInPlace(sum, mul(cipher.encrypt(enc), block));
             incr(encView);
         }
-        const absorb = (data: TArg<Uint8Array>) => {
+        const absorb = (data: Uint8Array) => {
             for (let offset = 0; offset < data.length; offset += bs) {
                 const chunk: Uint8Array = data.subarray(offset, offset + bs);
                 if (chunk.length === bs) updateSum(chunk);
@@ -84,11 +84,11 @@ export const mgm = (cipher: Cipher, nonce: TArg<Uint8Array>, tagSize = cipher.bl
         putBits(lengthsView, halfbs, text.length);
         xorBytesInPlace(sum, mul(cipher.encrypt(enc), lengths));
 
-        return cipher.encrypt(sum).subarray(0, tagSize) as TRet<Uint8Array>;
+        return cipher.encrypt(sum).subarray(0, tagSize);
     }
 
     return Object.freeze({
-        seal: (plaintext: TArg<Uint8Array>, aad: TArg<Uint8Array> = new Uint8Array()): TRet<Uint8Array> => {
+        seal: (plaintext: Uint8Array, aad: Uint8Array = new Uint8Array()): Uint8Array<ArrayBuffer> => {
             abytes(plaintext, undefined, "plaintext");
             abytes(aad, undefined, "aad");
             validateSizes(plaintext, aad);
@@ -101,7 +101,7 @@ export const mgm = (cipher: Cipher, nonce: TArg<Uint8Array>, tagSize = cipher.bl
 
             return out;
         },
-        open: (ciphertext: TArg<Uint8Array>, aad: TArg<Uint8Array> = new Uint8Array()): TRet<Uint8Array> => {
+        open: (ciphertext: Uint8Array, aad: Uint8Array = new Uint8Array()): Uint8Array<ArrayBuffer> => {
             abytes(ciphertext, undefined, "ciphertext");
             abytes(aad, undefined, "aad");
             validateSizes(ciphertext, aad);

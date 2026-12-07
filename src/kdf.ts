@@ -4,7 +4,7 @@ import { pbkdf2 } from "@noble/hashes/pbkdf2.js";
 import { streebog256, streebog512 } from "./streebog/index.js";
 import { gost341194 } from "./gost341194/index.js";
 import { _0, _NULL, filled, xorBytesInPlace } from "./utils.js";
-import { kdfInputToBytes, utf8ToBytes, type KDFInput, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { kdfInputToBytes, utf8ToBytes, type KDFInput } from "@noble/hashes/utils.js";
 
 const _36 = /* @__PURE__ */ filled(64, 0x36),
     _6A = /* @__PURE__ */ filled(64, 0x6A), // 0x36 ^ 0x5C
@@ -18,10 +18,10 @@ const _36 = /* @__PURE__ */ filled(64, 0x36),
  * @returns Derived key bytes.
  */
 export const kdf_gostr3411_2012_256 = (
-    key: TArg<Uint8Array>,
-    label: TArg<Uint8Array>,
-    seed: TArg<Uint8Array>
-): TRet<Uint8Array> => kdf_tree_gostr3411_2012_256(key, label, seed, 1)[0];
+    key: Uint8Array,
+    label: Uint8Array,
+    seed: Uint8Array
+): Uint8Array<ArrayBuffer> => kdf_tree_gostr3411_2012_256(key, label, seed, 1)[0];
 
 /** 
  * Key derivation function `KDF_TREE_GOSTR3411_2012_256`
@@ -34,12 +34,12 @@ export const kdf_gostr3411_2012_256 = (
  * @returns Derived keys bytes.
  */
 export const kdf_tree_gostr3411_2012_256 = (
-    key: TArg<Uint8Array>,
-    label: TArg<Uint8Array>,
-    seed: TArg<Uint8Array>,
+    key: Uint8Array,
+    label: Uint8Array,
+    seed: Uint8Array,
     keys: number,
     i_len: number = 1
-): TRet<Uint8Array>[] => {
+): Uint8Array<ArrayBuffer>[] => {
     const keymat = [],
         length = numberToBytesBE(keys * 32 * 8, 2);
     for(let i = 0; i < keys; i++) keymat.push(streebog256hmac.create(key)
@@ -67,11 +67,11 @@ export const kdf_tree_gostr3411_2012_256 = (
  * ```
  */
 export const streebog256pbkdf2 = (
-    password: TArg<KDFInput>,
-    salt: TArg<KDFInput>,
+    password: KDFInput,
+    salt: KDFInput,
     iter: number,
     dkLen: number
-): TRet<Uint8Array> => pbkdf2(streebog256, password, salt, { dkLen, c: iter });
+): Uint8Array<ArrayBuffer> => pbkdf2(streebog256, password, salt, { dkLen, c: iter });
 
 /**
  * PBKDF2 over Streebog-512
@@ -88,11 +88,11 @@ export const streebog256pbkdf2 = (
  * ```
  */
 export const streebog512pbkdf2 = (
-    password: TArg<KDFInput>,
-    salt: TArg<KDFInput>,
+    password: KDFInput,
+    salt: KDFInput,
     iter: number,
     dkLen: number
-): TRet<Uint8Array> => pbkdf2(streebog512, password, salt, { dkLen, c: iter });
+): Uint8Array<ArrayBuffer> => pbkdf2(streebog512, password, salt, { dkLen, c: iter });
 
 /**
  * PBKDF2 over GOST R 34.11-94
@@ -109,11 +109,11 @@ export const streebog512pbkdf2 = (
  * ```
  */
 export const gost341194pbkdf2 = (
-    password: TArg<KDFInput>,
-    salt: TArg<KDFInput>,
+    password: KDFInput,
+    salt: KDFInput,
     iter: number,
     dkLen: number
-): TRet<Uint8Array> => pbkdf2(gost341194, password, salt, { dkLen, c: iter });
+): Uint8Array<ArrayBuffer> => pbkdf2(gost341194, password, salt, { dkLen, c: iter });
 
 const cpkdfStep = (input: Uint8Array, input2: Uint8Array, c: Uint8Array) => {
     xorBytesInPlace(c, _36);
@@ -134,10 +134,7 @@ const cpkdfStep = (input: Uint8Array, input2: Uint8Array, c: Uint8Array) => {
  * const key = cpkdf("password", "salt");
  * ```
  */
-export const cpkdf = (
-    password: TArg<KDFInput>,
-    salt: TArg<KDFInput>
-): TRet<Uint8Array> => {
+export const cpkdf = (password: KDFInput, salt: KDFInput): Uint8Array<ArrayBuffer> => {
     const p = kdfInputToBytes(password),
         s = kdfInputToBytes(salt),
         hasPwd = p.length !== 0;

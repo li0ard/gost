@@ -1,4 +1,4 @@
-import { bytesToNumberBE, numberToBytesBE, type TArg, type TRet } from "@noble/curves/utils.js";
+import { bytesToNumberBE, numberToBytesBE } from "@noble/curves/utils.js";
 
 const gf_multtable_exp = /* @__PURE__ */ new Uint8Array([
     0x01, 0x03, 0x05, 0x0F, 0x11, 0x33, 0x55, 0xFF, 0xC2, 0x85, 0x4C, 0xD4, 0xBF, 0x02, 0x06, 0x0A,
@@ -40,8 +40,8 @@ const gf_multtable_log = /* @__PURE__ */ new Uint8Array([
 
 const gf2m_multiply = (
     degree: bigint, poly: bigint,
-    a: TArg<Uint8Array>, b: TArg<Uint8Array>
-): TRet<Uint8Array> => {
+    a: Uint8Array, b: Uint8Array
+): Uint8Array<ArrayBuffer> => {
     let x = bytesToNumberBE(a), y = bytesToNumberBE(b), z = 0n;
     const max_bit = 1n << (degree - 1n);
 
@@ -55,12 +55,12 @@ const gf2m_multiply = (
     return numberToBytesBE(z, Number(degree / 8n));
 }
 
-export const gf64Multiply = (a: TArg<Uint8Array>, b: TArg<Uint8Array>): TRet<Uint8Array> => gf2m_multiply(
+export const gf64Multiply = (a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> => gf2m_multiply(
     64n, 0x1Bn,
     a,b
 );
 
-export const gf128Multiply = (a: TArg<Uint8Array>, b: TArg<Uint8Array>): TRet<Uint8Array> => gf2m_multiply(
+export const gf128Multiply = (a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> => gf2m_multiply(
     128n, 0x87n,
     a,b
 );

@@ -1,7 +1,7 @@
 // Generating round constants for Streebog (GOST R 34.11-2012)
 // Source: https://tc26.ru/upload/medialibrary/efb/streebog_constants_eng%20Rudskoi.pdf
 
-import { hexToBytes, bytesToHex, type TArg, type TRet, createView } from "@noble/hashes/utils.js";
+import { hexToBytes, bytesToHex, createView } from "@noble/hashes/utils.js";
 import { PI } from "../src/kuznyechik/const.js";
 import { reverseBytes, xorBytes } from "../src/utils.js";
 import { numberToBytesBE } from "@noble/curves/utils.js";
@@ -10,7 +10,7 @@ const BLOCKSIZE = 64;
 const _512 = new Uint8Array([0, 0, 2, 0]);
 const _0 = new Uint8Array(64);
 
-const add512 = (a: TArg<Uint8Array>, b: TArg<Uint8Array>): TRet<Uint8Array> => {
+const add512 = (a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> => {
     const c = new Uint8Array(64);
     const tmpA = new Uint8Array(64);
     const tmpB = new Uint8Array(64);
@@ -25,7 +25,7 @@ const add512 = (a: TArg<Uint8Array>, b: TArg<Uint8Array>): TRet<Uint8Array> => {
     return c;
 }
 
-const SP = (input: TArg<Uint8Array>): TRet<Uint8Array> => new Uint8Array([
+const SP = (input: Uint8Array): Uint8Array<ArrayBuffer> => new Uint8Array([
     PI[input[0]], PI[input[8]], PI[input[16]], PI[input[24]], PI[input[32]], PI[input[40]], PI[input[48]], PI[input[56]],
     PI[input[1]], PI[input[9]], PI[input[17]], PI[input[25]], PI[input[33]], PI[input[41]], PI[input[49]], PI[input[57]],
     PI[input[2]], PI[input[10]], PI[input[18]], PI[input[26]], PI[input[34]], PI[input[42]], PI[input[50]], PI[input[58]],
@@ -56,7 +56,7 @@ const A_init = new Uint32Array([
     0x36ca20a2, 0x46a907e0, 0x6ce54035, 0x8c230eb1, 0xd8bb806a, 0x69461c13, 0xc10771d4, 0xd28c3826
 ]);
 
-const L = (input: TArg<Uint8Array>): TRet<Uint8Array> => {
+const L = (input: Uint8Array): Uint8Array<ArrayBuffer> => {
     const result = new Uint8Array(BLOCKSIZE), view = createView(result);
     for (let i = 0; i < 8; i++) {
         const parts = new Uint32Array(2);
@@ -78,9 +78,9 @@ const L = (input: TArg<Uint8Array>): TRet<Uint8Array> => {
     return result;
 }
 
-const LPS = (input: TArg<Uint8Array>): TRet<Uint8Array> => L(SP(input));
+const LPS = (input: Uint8Array): Uint8Array<ArrayBuffer> => L(SP(input));
 
-const E = (block: TArg<Uint8Array>, keys: TArg<Uint8Array>): TRet<Uint8Array> => {
+const E = (block: Uint8Array, keys: Uint8Array): Uint8Array<ArrayBuffer> => {
     let c = xorBytes(block, keys);
     for (let i = 0; i < 12; i++) {
         // Removed `C` constants
@@ -92,13 +92,13 @@ const E = (block: TArg<Uint8Array>, keys: TArg<Uint8Array>): TRet<Uint8Array> =>
 }
 
 const G = (
-    hash: TArg<Uint8Array>,
-    n: TArg<Uint8Array>,
-    message: TArg<Uint8Array>
-): TRet<Uint8Array> => xorBytes(xorBytes(E(LPS(xorBytes(n, hash)), message), n), message);
+    hash: Uint8Array,
+    n: Uint8Array,
+    message: Uint8Array
+): Uint8Array<ArrayBuffer> => xorBytes(xorBytes(E(LPS(xorBytes(n, hash)), message), n), message);
 
 // Modificated Streebog-like 512 bit hash function (use LE instead of BE)
-const streeboglike512 = (buffer: TArg<Uint8Array>): TRet<Uint8Array> => {
+const streeboglike512 = (buffer: Uint8Array): Uint8Array<ArrayBuffer> => {
     const message = buffer;
     const n = new Uint8Array(64),
         sigma = new Uint8Array(64),

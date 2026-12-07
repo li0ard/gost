@@ -1,4 +1,4 @@
-import { abytes, concatBytes, type TArg, type TRet, abool } from "@noble/hashes/utils.js";
+import { abytes, concatBytes, abool } from "@noble/hashes/utils.js";
 import type { Cipher, WrapMode, WrapModeMagma } from "../types.js";
 import { mac as _mac, mac_legacy } from "./mac.js";
 import { ctr } from "./ctr.js";
@@ -12,17 +12,17 @@ import { equalBytes } from "@noble/curves/utils.js";
  * 
  * **RU:** Режим обёртки ключей шифрования KExp15/KImp15
  */
-export const kexp15 = (cipherEnc: Cipher, cipherMac: Cipher, iv: TArg<Uint8Array>): WrapMode => {
+export const kexp15 = (cipherEnc: Cipher, cipherMac: Cipher, iv: Uint8Array): WrapMode => {
     abytes(iv, cipherEnc.blockSize / 2, "iv");
     abytes(iv, cipherMac.blockSize / 2, "iv");
 
     return Object.freeze({
-        wrap: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        wrap: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             const mac = _mac(cipherMac).compute(concatBytes(iv, msg));
             return ctr(cipherEnc, iv).crypt(concatBytes(msg, mac));
         },
-        unwrap: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        unwrap: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             const keymac = ctr(cipherEnc, iv).crypt(msg),
                 key = keymac.subarray(0, -cipherEnc.blockSize),
@@ -30,7 +30,7 @@ export const kexp15 = (cipherEnc: Cipher, cipherMac: Cipher, iv: TArg<Uint8Array
             if(!equalBytes(keymac.subarray(-cipherEnc.blockSize), mac))
                 throw new Error("Invalid key MAC");
 
-            return key as TRet<Uint8Array>;
+            return key as Uint8Array<ArrayBuffer>;
         }
     });
 }
@@ -40,16 +40,12 @@ export const kexp15 = (cipherEnc: Cipher, cipherMac: Cipher, iv: TArg<Uint8Array
  * 
  * **RU:** Режим обёртки ключей шифрования согласно ГОСТ 28147-89
  */
-export const kwp = (
-    kek: TArg<Uint8Array>,
-    isCryptoPro: boolean = false,
-    sbox?: TArg<Uint8Array>
-): WrapModeMagma => {
+export const kwp = (kek: Uint8Array, isCryptoPro: boolean = false, sbox?: Uint8Array): WrapModeMagma => {
     abytes(kek, undefined, "kek");
     abool(isCryptoPro, "isCryptoPro");
     if(sbox) abytes(sbox, 64, "sbox");
     return Object.freeze({
-        wrap: (ukm: TArg<Uint8Array>, cek: TArg<Uint8Array>): TRet<Uint8Array> => {
+        wrap: (ukm: Uint8Array, cek: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(ukm, undefined, "ukm");
             abytes(cek, undefined, "cek");
             const cipher = new MagmaLegacy(isCryptoPro ? cp_kek_diversify(kek, ukm, sbox) : kek, sbox),
@@ -57,7 +53,7 @@ export const kwp = (
 
             return concatBytes(ukm, ecb(cipher).encrypt(cek), mac);
         },
-        unwrap: (wrapped: TArg<Uint8Array>) => {
+        unwrap: (wrapped: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(wrapped, undefined, "wrapped");
             if(wrapped.length !== 44 && wrapped.length !== 76)
                 throw new Error("Invalid data length");

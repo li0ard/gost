@@ -1,4 +1,4 @@
-import { abool, abytes, createView , type TArg, type TRet, copyBytes } from "@noble/hashes/utils.js";
+import { abool, abytes, createView, copyBytes } from "@noble/hashes/utils.js";
 import type { Cipher, CipherCtor, StreamMode } from "../types.js";
 import { xorBytesInPlace, _2_32 } from "../utils.js";
 import { acpkm } from "./_keytransform.js";
@@ -10,12 +10,7 @@ const C1 = 0x01010104, C2 = 0x01010101;
  * 
  * **RU:** Режим гаммирования
  */
-export const ctr = (
-    cipher: Cipher,
-    iv: TArg<Uint8Array>,
-    isAcpkm?: boolean,
-    _isAcpkmOmac?: boolean
-): StreamMode => {
+export const ctr = (cipher: Cipher, iv: Uint8Array, isAcpkm?: boolean, _isAcpkmOmac?: boolean): StreamMode => {
     const halfBlockSize = cipher.blockSize / 2;
     abytes(iv, halfBlockSize, "iv");
     if(isAcpkm) abool(isAcpkm);
@@ -28,7 +23,7 @@ export const ctr = (
         CipherCtor = cipher.constructor as CipherCtor;
 
     return Object.freeze({
-        crypt: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        crypt: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             if (BigInt(msg.length) > maxSize) throw new Error("Too big data");
 
@@ -62,7 +57,7 @@ export const ctr = (
  * 
  * **RU:** Режим гаммирования (ГОСТ 28147-89)
  */
-export const cnt = (cipher: Cipher, iv: TArg<Uint8Array>): StreamMode => {
+export const cnt = (cipher: Cipher, iv: Uint8Array): StreamMode => {
     abytes(iv, cipher.blockSize, "iv");
 
     const incrementCounter = (view: DataView) => {
@@ -73,7 +68,7 @@ export const cnt = (cipher: Cipher, iv: TArg<Uint8Array>): StreamMode => {
     }
 
     return Object.freeze({
-        crypt: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        crypt: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             const ctr = cipher.encrypt(iv), ctrView = createView(ctr),
                 output = copyBytes(msg);

@@ -4,7 +4,7 @@ import { gost256Test, gost512A } from "./index.js";
 import { gost341194 } from "../gost341194/index.js";
 import { streebog256, streebog512 } from "../streebog/index.js";
 import type { ECDSA } from "../types.js";
-import type { CHash, TRet } from "@noble/hashes/utils.js";
+import type { CHash } from "@noble/hashes/utils.js";
 
 const processTest = (
     signer: ECDSA,
@@ -12,7 +12,7 @@ const processTest = (
     ukm: Uint8Array,
     prv1: Uint8Array,
     prv2: Uint8Array,
-    expectedShared: TRet<Uint8Array>
+    expectedShared: Uint8Array<ArrayBuffer>
 ) => {
     const pub1 = signer.getPublicKey(prv1),
         pub2 = signer.getPublicKey(prv2);

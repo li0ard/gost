@@ -1,4 +1,4 @@
-import { abytes, type TArg, type TRet } from "@noble/hashes/utils.js";
+import { abytes } from "@noble/hashes/utils.js";
 import type { Cipher, CipherCtor, MACMode } from "../types.js";
 import { filled, xorBytesInPlace } from "../utils.js";
 import { magmaKeySequences, type Magma } from "../magma/index.js";
@@ -6,7 +6,7 @@ import { ctr } from "./ctr.js";
 
 const Rb64 = 0b11011, Rb128 = 0b10000111, ACPKM_MASTER_KEYSIZE = 32;
 
-const shift1 = (src: TArg<Uint8Array>, dst: TArg<Uint8Array>): number => {
+const shift1 = (src: Uint8Array, dst: Uint8Array): number => {
     let b = 0;
     for(let i = src.length - 1; i >= 0; i--) {
         const bb = src[i] >> 7;
@@ -17,13 +17,13 @@ const shift1 = (src: TArg<Uint8Array>, dst: TArg<Uint8Array>): number => {
     return b;
 }
 
-const gfDouble = (k: TArg<Uint8Array>, Rb: number): TRet<Uint8Array> => {
+const gfDouble = (k: Uint8Array, Rb: number): Uint8Array<ArrayBuffer> => {
     const out = new Uint8Array(k.length);
     if (shift1(k, out)) out[out.length - 1] ^= Rb;
     return out;
 }
 
-const acpkm_master = (cipher: Cipher, length: number): TRet<Uint8Array> => ctr(
+const acpkm_master = (cipher: Cipher, length: number): Uint8Array<ArrayBuffer> => ctr(
     cipher,
     filled(cipher.blockSize / 2, 0xff),
     true, true
@@ -41,7 +41,7 @@ export const mac = (cipher: Cipher): MACMode => {
         K1 = gfDouble(L, Rb), K2 = gfDouble(K1, Rb);
 
     return Object.freeze({
-        compute: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        compute: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             const n = Math.ceil(msg.length / bs) || 1,
                 tailOffset = (n - 1) * bs;
@@ -74,13 +74,13 @@ export const mac = (cipher: Cipher): MACMode => {
  */
 export const mac_legacy = (
     cipher: Magma,
-    iv: TArg<Uint8Array> = new Uint8Array(cipher.blockSize)
+    iv: Uint8Array = new Uint8Array(cipher.blockSize)
 ): MACMode => {
     abytes(iv, undefined, "iv");
     const half = cipher.blockSize / 2;
 
     return Object.freeze({
-        compute: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        compute: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             const feedback = new Uint8Array(cipher.blockSize),
                 block = new Uint8Array(cipher.blockSize);
@@ -123,7 +123,7 @@ export const omac_acpkm = (cipher: Cipher): MACMode => {
         CipherCtor = cipher.constructor as CipherCtor;
 
     return Object.freeze({
-        compute: (msg: TArg<Uint8Array>): TRet<Uint8Array> => {
+        compute: (msg: Uint8Array): Uint8Array<ArrayBuffer> => {
             abytes(msg, undefined, "msg");
             const tailOffset = msg.length % bs === 0
                 ? msg.length - bs

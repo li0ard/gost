@@ -1,5 +1,5 @@
 import type { AffinePoint, ECDSASignatureCons, WeierstrassPoint, WeierstrassPointCons } from "@noble/curves/abstract/weierstrass.js";
-import type { CHash, Hash, TArg, TRet } from "@noble/hashes/utils.js";
+import type { CHash, Hash } from "@noble/hashes/utils.js";
 import type { GostCurveParameters } from "./gost3410/index.js";
 import type { _HMAC } from "@noble/hashes/hmac.js";
 import type { HmacFn, FHash } from "@noble/curves/utils.js";
@@ -11,20 +11,20 @@ export type Cipher = {
     /** Key size */
     readonly keySize: number;
     /** Encrypt block */
-    encrypt(plaintext: TArg<Uint8Array>): TRet<Uint8Array>;
+    encrypt(plaintext: Uint8Array): Uint8Array<ArrayBuffer>;
     /** Decrypt block */
-    decrypt(ciphertext: TArg<Uint8Array>): TRet<Uint8Array>;
+    decrypt(ciphertext: Uint8Array): Uint8Array<ArrayBuffer>;
 }
 
 /** Cipher constructor */
-export type CipherCtor = new (key: TArg<Uint8Array>) => Cipher;
+export type CipherCtor = new (key: Uint8Array) => Cipher;
 
 /** Block mode for {@link Cipher} */
 export type BlockMode = {
     /** Encrypt plaintext */
-    encrypt: (plaintext: TArg<Uint8Array>) => TRet<Uint8Array>;
+    encrypt: (plaintext: Uint8Array) => Uint8Array<ArrayBuffer>;
     /** Decrypt ciphertext */
-    decrypt: (ciphertext: TArg<Uint8Array>) => TRet<Uint8Array>;
+    decrypt: (ciphertext: Uint8Array) => Uint8Array<ArrayBuffer>;
 }
 
 /** Stream-like mode for {@link Cipher} */
@@ -42,31 +42,31 @@ export type MACMode = {
 /** AEAD mode for {@link Cipher} */
 export type AEADMode = {
     /** Seal plaintext and AAD */
-    seal: (plaintext: TArg<Uint8Array>, aad?: TArg<Uint8Array>) => TRet<Uint8Array>;
+    seal: (plaintext: Uint8Array, aad?: Uint8Array) => Uint8Array<ArrayBuffer>;
     /** Open ciphertext and AAD */
-    open: (ciphertext: TArg<Uint8Array>, aad?: TArg<Uint8Array>) => TRet<Uint8Array>;
+    open: (ciphertext: Uint8Array, aad?: Uint8Array) => Uint8Array<ArrayBuffer>;
 }
 
 /** Key wrapping mode for {@link Cipher} */
 export type WrapMode = {
     /** Wrap encryption key */
-    wrap: (key: TArg<Uint8Array>) => TRet<Uint8Array>;
+    wrap: (key: Uint8Array) => Uint8Array<ArrayBuffer>;
     /** Unwrap encryption key */
-    unwrap: (wrapped: TArg<Uint8Array>) => TRet<Uint8Array>;
+    unwrap: (wrapped: Uint8Array) => Uint8Array<ArrayBuffer>;
 }
 
 /** Key wrapping mode (KWP) for Magma */
 export type WrapModeMagma = {
     /** Wrap encryption key */
-    wrap: (ukm: TArg<Uint8Array>, cek: TArg<Uint8Array>) => TRet<Uint8Array>;
+    wrap: (ukm: Uint8Array, cek: Uint8Array) => Uint8Array<ArrayBuffer>;
     /** Unwrap encryption key */
-    unwrap: (wrapped: TArg<Uint8Array>) => TRet<Uint8Array>;
+    unwrap: (wrapped: Uint8Array) => Uint8Array<ArrayBuffer>;
 }
 
 /** Keypair generator */
-export type Keygen = (seed?: TArg<Uint8Array>) => {
-    secretKey: TRet<Uint8Array>;
-    publicKey: TRet<Uint8Array>;
+export type Keygen = (seed?: Uint8Array) => {
+    secretKey: Uint8Array<ArrayBuffer>;
+    publicKey: Uint8Array<ArrayBuffer>;
 }
 
 /** Signature serialization format: `R ‖ S` or `recovery ‖ R ‖ S` */
@@ -78,7 +78,7 @@ export type SignatureFormat = "compact" | "recovered";
  * - `rand` - Specify custom ephemeral key **(DO NOT USE IN PRODUCTION)**
  */
 export type SignOpts = {
-    rand?: TArg<Uint8Array>;
+    rand?: Uint8Array;
     extraEntropy?: boolean;
     format?: SignatureFormat;
 }
@@ -93,7 +93,7 @@ export type ECDSA = {
     /**
      * Computes public key for a secret key. Checks for validity of the secret key.
      */
-    getPublicKey: (secretKey: TArg<Uint8Array>) => TRet<Uint8Array>;
+    getPublicKey: (secretKey: Uint8Array) => Uint8Array<ArrayBuffer>;
     /**
      * Signs a message hash with a secret key.
      * 
@@ -106,7 +106,7 @@ export type ECDSA = {
      *   s = (r ⋅ d + k ⋅ e) mod n
      * ```
      */
-    sign: (secretKey: TArg<Uint8Array>, digest: TArg<Uint8Array>, opts?: SignOpts) => TRet<Uint8Array>;
+    sign: (secretKey: Uint8Array, digest: Uint8Array, opts?: SignOpts) => Uint8Array<ArrayBuffer>;
     /**
      * Verifies a signature against message hash and public key.
      * 
@@ -120,7 +120,7 @@ export type ECDSA = {
      *   R == r
      * ```
      */
-    verify: (publicKey: TArg<Uint8Array>, digest: TArg<Uint8Array>, signature: TArg<Uint8Array>, opts?: VerifyOpts) => boolean;
+    verify: (publicKey: Uint8Array, digest: Uint8Array, signature: Uint8Array, opts?: VerifyOpts) => boolean;
     /** Keypair generator */
     keygen: Keygen;
     /**
@@ -130,11 +130,11 @@ export type ECDSA = {
      * @param hash Hash function to use (GOST R 34.11-94, Streebog-256, Streebog-512)
      * @param ukm User keying material (aka salt, VKO-factor)
      */
-    getSharedSecret: (hash: CHash, secretKeyA: TArg<Uint8Array>, publicKeyB: TArg<Uint8Array>, ukm: TArg<Uint8Array>) => TRet<Uint8Array>;
+    getSharedSecret: (hash: CHash, secretKeyA: Uint8Array, publicKeyB: Uint8Array, ukm: Uint8Array) => Uint8Array<ArrayBuffer>;
     /** Constructor and metadata helpers for Weierstrass points */
     Point: WeierstrassPointCons<bigint>;
     /** Recovers public key from a `recovered` signature (`recovery ‖ R ‖ S`) and message hash */
-    recoverPublicKey: (signature: TArg<Uint8Array>, digest: TArg<Uint8Array>) => TRet<Uint8Array>;
+    recoverPublicKey: (signature: Uint8Array, digest: Uint8Array) => Uint8Array<ArrayBuffer>;
     /** Signature class */
     Signature: ECDSASignatureCons;
     /** Utils */
@@ -144,9 +144,9 @@ export type ECDSA = {
         /** Convert point from Weierstrass to Twisted Edwards (if supported) */
         xy2uv: (point: AffinePoint<bigint>) => AffinePoint<bigint>;
         /** Swap `x` and `y` in uncompressed point bytes (or `r` and `s` in signature) */
-        swapHalves: (point: TArg<Uint8Array>) => TRet<Uint8Array>;
+        swapHalves: (point: Uint8Array) => Uint8Array<ArrayBuffer>;
         /** Swap byte order in point coordinates */
-        reverseCoords: (point: TArg<Uint8Array>) => TRet<Uint8Array>;
+        reverseCoords: (point: Uint8Array) => Uint8Array<ArrayBuffer>;
         /** Curve parameters passed to `gost3410` constructor */
         parameters: GostCurveParameters;
         /**
@@ -155,7 +155,7 @@ export type ECDSA = {
          * If there's uncompressed point without prefix -> add prefix and deserialize
          * Otherwise deserialize as usual
          */
-        deserializePoint: (point: TArg<Uint8Array>) => WeierstrassPoint<bigint>;
+        deserializePoint: (point: Uint8Array) => WeierstrassPoint<bigint>;
     }
 }
 
@@ -164,5 +164,5 @@ export type CHmac<T extends Hash<T> = Hash<any>> = {
     readonly outputLen: number;
     readonly blockLen: number;
     readonly canXOF: boolean;
-    create(key: TArg<Uint8Array>): _HMAC<T>;
+    create(key: Uint8Array): _HMAC<T>;
 } & HmacFn;
