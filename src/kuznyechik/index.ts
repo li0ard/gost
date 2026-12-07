@@ -88,6 +88,7 @@ const xor4 = (s: Uint32Array, k: Uint32Array, o = 0) => {
     s[2] ^= k[o + 2]; s[3] ^= k[o + 3];
 }
 
+/** Kuznyechik (GOST R 34.12-2015) cipher */
 export class Kuznyechik implements Cipher {
     readonly keySize = 32;
     readonly blockSize = 16;
@@ -96,6 +97,10 @@ export class Kuznyechik implements Cipher {
     private rkInv = new Uint32Array(40);
     private k0: Uint8Array;
 
+    /**
+     * Kuznyechik (GOST R 34.12-2015) cipher
+     * @param key - encryption key
+     */
     constructor(key: Uint8Array) {
         abytes(key, this.keySize, "key");
         u8(this.rk).set(key);
