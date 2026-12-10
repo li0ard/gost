@@ -3,12 +3,20 @@
 
 import { hexToBytes, bytesToHex, createView } from "@noble/hashes/utils.js";
 import { PI } from "../src/kuznyechik/const.js";
-import { reverseBytes, xorBytes } from "../src/utils.js";
+import { reverseBytes } from "../src/utils.js";
 import { numberToBytesBE } from "@noble/curves/utils.js";
 
 const BLOCKSIZE = 64;
 const _512 = new Uint8Array([0, 0, 2, 0]);
 const _0 = new Uint8Array(64);
+
+const xorBytes = (a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> => {
+    const mlen = Math.min(a.length, b.length),
+        result = new Uint8Array(mlen);
+    for(let i = 0; i < mlen; i++) result[i] = a[i] ^ b[i];
+
+    return result;
+}
 
 const add512 = (a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> => {
     const c = new Uint8Array(64);

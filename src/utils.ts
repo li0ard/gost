@@ -4,14 +4,6 @@ export const _2_32 = Math.pow(2, 32),
     _0 = /* @__PURE__ */ Uint8Array.of(0),
     _NULL = /* @__PURE__ */ Uint8Array.of();
 
-export const xorBytes = (a: Uint8Array, b: Uint8Array): Uint8Array<ArrayBuffer> => {
-    const mlen = Math.min(a.length, b.length),
-        result = new Uint8Array(mlen);
-    for(let i = 0; i < mlen; i++) result[i] = a[i] ^ b[i];
-
-    return result;
-}
-
 export const xorBytesInPlace = (dst: Uint8Array, src: Uint8Array, off = 0) => {
     if (off + dst.length > src.length) throw new Error("src is too short");
     for(let i = 0; i < dst.length; i++) dst[i] ^= src[off + i];
