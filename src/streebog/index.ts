@@ -1,5 +1,8 @@
 /**
- * Implementation of GOST R 34.11-2012 ([RFC 6986](https://datatracker.ietf.org/doc/html/rfc6986.html)) "Streebog" hash function
+ * {@link https://en.wikipedia.org/wiki/Streebog | Streebog } hash function
+ * 
+ * Check out
+ * {@link https://datatracker.ietf.org/doc/html/rfc6986.html | GOST R 34.11-2012 (RFC 6986)}.
  * @module
  */
 import { aexists, aoutput, clean, createHasher, createView, type CHash } from "@noble/hashes/utils.js";

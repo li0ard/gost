@@ -1,5 +1,8 @@
 /**
- * Implementation of GOST R 34.11-94 ([RFC 5831](https://datatracker.ietf.org/doc/html/rfc5831.html)) hash function
+ * {@link https://en.wikipedia.org/wiki/GOST_(hash_function) | GOST R 34.11-94} hash function
+ * 
+ * Check out
+ * {@link https://datatracker.ietf.org/doc/html/rfc5831.html | GOST R 34.11-2012 (RFC 5831)}.
  * @module
  */
 import { abytes, aexists, aoutput, clean, createHasher, createView, type CHash } from "@noble/hashes/utils.js";

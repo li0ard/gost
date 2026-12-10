@@ -1,10 +1,14 @@
 /**
- * Implementation of GOST R 34.12-2015 ([RFC 8891](https://datatracker.ietf.org/doc/html/rfc8891.html)) and GOST 28147-89 ([RFC 5830](https://datatracker.ietf.org/doc/html/rfc5830.html))
- * "Magma" block ciphers
+ * {@link https://en.wikipedia.org/wiki/GOST_(block_cipher) | Magma}
+ * is a 64 bit block cipher, standardized in 1989 (as GOST 28147-89) and revised in 2015 (as GOST R 34.12-2015)
  * 
- * Differences between GOST R 34.12-2015 and GOST 28147-89:
- * - GOST R 34.12-2015 uses fixed S-Box (`TC26_GOST_28147_PARAM_Z`)
- * - GOST R 34.12-2015 uses BE byte order (instead of LE in GOST 28147-89)
+ * Differences between revised and older version:
+ * - Revised uses fixed S-Box (`TC26_GOST_28147_PARAM_Z`) and BE byte order
+ * - Older version doesn't specify S-Boxes and uses LE byte order
+ * 
+ * Check out
+ * {@link https://datatracker.ietf.org/doc/html/rfc8891.html | GOST R 34.12-2015 (RFC 8891)} and 
+ * {@link https://datatracker.ietf.org/doc/html/rfc5830.html | GOST 28147-89 (RFC 5830)}
  * @module
  */
 import { abool, abytes, createView } from "@noble/hashes/utils.js";
@@ -38,7 +42,7 @@ const G = (v: number, t: Uint32Array): number =>
     t[v & 0xff] ^ t[256 + ((v >>> 8) & 0xff)] ^
     t[512 + ((v >>> 16) & 0xff)] ^ t[768 + (v >>> 24)];
 
-/** Magma (GOST R 34.12-2015 and GOST 28147-89) cipher */
+/** Magma cipher */
 export class Magma implements Cipher {
     readonly keySize = 32;
     readonly blockSize = 8;
@@ -46,11 +50,11 @@ export class Magma implements Cipher {
     private rk = new Uint32Array(8);
 
     /**
-     * Magma (GOST R 34.12-2015 and GOST 28147-89) cipher
+     * Magma cipher
      * 
      * @param key - encryption key
      * @param sbox - S-Box
-     * @param isLegacy - whether to use GOST 28147-89 instead of GOST R 34.12-2015
+     * @param isLegacy - whether to use older version instead of revised
      */
     constructor(
         key: Uint8Array,
@@ -100,9 +104,9 @@ export class Magma implements Cipher {
     }
 }
 
-/** Shortcut for Magma (legacy variation) cipher */
+/** Shortcut for older version of Magma cipher */
 export class MagmaLegacy extends Magma {
-    /** Shortcut for Magma (legacy variation) cipher */
+    /** Shortcut for older version of Magma cipher */
     constructor(
         key: Uint8Array,
         sbox: Uint8Array = GOST_28147_89_CRYPTO_PRO_A_PARAM_SET

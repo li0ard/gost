@@ -1,5 +1,16 @@
 /**
- * Implementation of GOST R 34.12-2015 ([RFC 7801](https://datatracker.ietf.org/doc/html/rfc7801.html)) "Kuznyechik" block cipher
+ * {@link https://en.wikipedia.org/wiki/Kuznyechik | Kuznyechik}
+ * is a 128 bit block cipher, standardized in 2015.
+ * 
+ * Encrypted in 10 rounds, 256-bit key. In every round (except the last):
+ * 1. **X**, xor with round key
+ * 2. **S-Box**, table substitution
+ * 3. **L**, linear transform: 16 times multiplication by fixed vector in GF(2^8)
+ * 
+ * Last round only xors the key.
+ * 
+ * Check out
+ * {@link https://datatracker.ietf.org/doc/html/rfc7801.html | GOST R 34.12-2015 (RFC 7801)}.
  * @module
  */
 import { abytes, clean, copyBytes, swap32IfBE, u32, u8 } from "@noble/hashes/utils.js";
@@ -88,7 +99,7 @@ const xor4 = (s: Uint32Array, k: Uint32Array, o = 0) => {
     s[2] ^= k[o + 2]; s[3] ^= k[o + 3];
 }
 
-/** Kuznyechik (GOST R 34.12-2015) cipher */
+/** Kuznyechik cipher */
 export class Kuznyechik implements Cipher {
     readonly keySize = 32;
     readonly blockSize = 16;
@@ -98,7 +109,7 @@ export class Kuznyechik implements Cipher {
     private k0: Uint8Array;
 
     /**
-     * Kuznyechik (GOST R 34.12-2015) cipher
+     * Kuznyechik cipher
      * @param key - encryption key
      */
     constructor(key: Uint8Array) {
