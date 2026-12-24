@@ -9,8 +9,6 @@ export const xorBytesInPlace = (dst: Uint8Array, src: Uint8Array, off = 0) => {
     for(let i = 0; i < dst.length; i++) dst[i] ^= src[off + i];
 }
 
-const atitle = (title: string): string => title ? `"${title}" ` : '';
-
 export const abytesAligned = (
     value: Uint8Array,
     blockSize: number,
@@ -22,7 +20,7 @@ export const abytesAligned = (
     
     const ofLen = ` of length aligned to ${blockSize}`,
         got = `length=${value.length}`,
-        message = atitle(title) + 'expected Uint8Array' + ofLen + ', got ' + got;
+        message = (title ? `"${title}" ` : '') + 'expected Uint8Array' + ofLen + ', got ' + got;
     throw new RangeError(message);
 }
 
